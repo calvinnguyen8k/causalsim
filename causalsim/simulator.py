@@ -396,9 +396,11 @@ class CausalSimulator:
 
         Notes
         -----
-        Mechanisms are tree ensembles, which cannot extrapolate: an
-        intervention value outside the observed range of ``variable`` is
-        treated as the nearest observed value, and a warning is raised.
+        Each mechanism is linear or boosted trees (see ``mechanism``). Outside
+        the observed range of ``variable`` a linear mechanism extends its
+        straight line and a boosted one holds the value at the nearest
+        observed extreme; either way the result rests on assumption rather
+        than data, and a warning is raised.
 
         Examples
         --------
@@ -450,9 +452,9 @@ class CausalSimulator:
             if value < lo or value > hi:
                 warnings.warn(
                     f"Intervention value {value} for '{variable}' is outside its observed "
-                    f"range [{lo:.4g}, {hi:.4g}]. Tree-based mechanisms cannot extrapolate, "
-                    "so the effect is estimated as if the value were at the nearest "
-                    "observed extreme.",
+                    f"range [{lo:.4g}, {hi:.4g}]. Linear mechanisms extend their straight "
+                    "line there and boosted-tree mechanisms stay at the nearest observed "
+                    "extreme; the data say nothing about either.",
                     UserWarning, stacklevel=2
                 )
 

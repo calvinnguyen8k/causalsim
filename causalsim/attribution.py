@@ -241,7 +241,12 @@ class MarketingAttribution:
 
         if binary and not force_linear:
             from sklearn.linear_model import LogisticRegression
-            model = LogisticRegression(C=1e6, max_iter=2000)
+            # Almost unpenalized. scikit-learn 1.10 replaced C with alpha = 1 / C
+            # and removes C in 1.14, so pass whichever this version accepts.
+            import inspect
+            strength = ({'alpha': 1e-6} if 'alpha' in inspect.signature(LogisticRegression).parameters
+                        else {'C': 1e6})
+            model = LogisticRegression(max_iter=2000, **strength)
             model.fit(X, y.astype(int))
             return lambda e, c: model.predict_proba(
                 self._design(e, scale(c), interactions))[:, 1]

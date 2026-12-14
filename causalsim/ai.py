@@ -127,7 +127,7 @@ _TOOLS = [
          "change": {"type": "number", "description": "Amount added to the variable's current average."},
          "method": {"type": "string", "enum": ["backdoor", "scm"],
                     "description": "backdoor: linear model with the adjustment set from the graph (fast). "
-                                   "scm: tree-based mechanisms propagated through the graph."},
+                                   "scm: fitted mechanisms (linear or boosted trees, chosen per variable) propagated through the graph."},
          "n_bootstrap": {"type": "integer", "minimum": 2, "maximum": 200}},
       "required": ["variable"]}),
     ("naive_effect", "What the raw correlation says: a straight line of the target on the variable alone, "
@@ -310,9 +310,11 @@ class ToolBox:
         for var, eff in r.drivers:
             e = r.effects.get(var)
             rows.append({"variable": var, "effect": eff, "ci_lower": e.ci_lower if e else None,
-                         "ci_upper": e.ci_upper if e else None, "shift": float(self.sim.data[var].std())})
-        cav = ["Each effect is for a one standard deviation increase in that variable (the `shift`), estimated "
-               "with tree-based mechanisms propagated through the graph."]
+                         "ci_upper": e.ci_upper if e else None, "shift": (float(e.intervention_value - e.original_value) if e
+                                   else float(self.sim.data[var].std()))})
+        cav = ["Each effect is for the change in that variable given as `shift`: one standard deviation, "
+               "capped at its largest observed value, or switching a 0/1 variable on. It is estimated with "
+               "fitted mechanisms (linear or boosted trees, chosen per variable) propagated through the graph."]
         zero = [x["variable"] for x in rows if x["ci_lower"] is not None and x["ci_lower"] <= 0 <= x["ci_upper"]
                 and x["effect"] != 0]
         if zero:
@@ -336,7 +338,8 @@ class ToolBox:
                "passed": {k: bool(v.get("passed")) for k, v in ref.items() if isinstance(v, dict)}}
         cav = ["The robustness value, bounds and refutations use a linear outcome model with the backdoor "
                "adjustment set. The effect reported here is for a one standard deviation increase, from the "
-               "tree-based structural model, so it can differ from a backdoor estimate of the same change."]
+               "structural model (linear or boosted-tree mechanisms), so it can differ from a backdoor estimate of the "
+               "same change."]
         rv = s.robustness_value
         if rv is not None and rv < 0.1:
             cav.append(f"Fragile: a hidden confounder explaining {rv:.0%} of the leftover variation in both "
