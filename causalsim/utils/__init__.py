@@ -93,7 +93,8 @@ def simulate_data(
     # Create DataFrame
     data = pd.DataFrame(confounders)
     data['treatment'] = treatment
-    data.update(pd.DataFrame(features))
+    for name, values in features.items():     # DataFrame.update would skip new columns
+        data[name] = values
     data['outcome'] = outcome
     
     # True causal graph
@@ -128,7 +129,16 @@ def evaluate_graph(
     Returns
     -------
     dict
-        Evaluation metrics (precision, recall, F1, SHD)
+        Evaluation metrics: precision, recall and F1 on directed edges, and
+        the structural Hamming distance (SHD).
+
+    Notes
+    -----
+    An edge listed in both directions (undetermined direction, as returned by
+    'pc', 'ges' and 'hybrid') is treated as one undirected edge. SHD counts one
+    for each missing edge, each extra edge, and each adjacency whose
+    orientation differs (reversed, or directed in one graph and undirected in
+    the other), so a reversed edge costs 1, not 2.
     """
     # Extract all edges
     discovered_edges = set()
@@ -150,8 +160,15 @@ def evaluate_graph(
     recall = true_positives / (true_positives + false_negatives) if (true_positives + false_negatives) > 0 else 0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0
     
-    # Structural Hamming Distance
-    shd = false_positives + false_negatives
+    # Structural Hamming distance over adjacencies
+    def marks(edges):
+        out = {}
+        for a, b in edges:
+            key = frozenset((a, b))
+            out[key] = 'undirected' if (b, a) in edges else (a, b)
+        return out
+    m_d, m_t = marks(discovered_edges), marks(true_edges)
+    shd = sum(1 for k in set(m_d) | set(m_t) if m_d.get(k) != m_t.get(k))
     
     return {
         'precision': precision,
@@ -193,11 +210,14 @@ def bootstrap_effect(
     Returns
     -------
     tuple
-        (point_estimate, ci_lower, ci_upper)
+        (point_estimate, ci_lower, ci_upper). The point estimate is the
+        regression coefficient on the full data; the interval is the bootstrap
+        percentile interval.
     """
     from sklearn.linear_model import LinearRegression
     
     confounders = confounders or []
+    full = LinearRegression().fit(data[[treatment] + confounders].values, data[outcome].values)
     
     effects = []
     n = len(data)
@@ -217,7 +237,7 @@ def bootstrap_effect(
         
         effects.append(model.coef_[0])
     
-    point_estimate = np.mean(effects)
+    point_estimate = float(full.coef_[0])
     alpha = (1 - ci_level) / 2
     ci_lower, ci_upper = np.percentile(effects, [alpha * 100, (1 - alpha) * 100])
     
@@ -372,7 +392,13 @@ def detect_confounders(
     threshold: float = 0.1
 ) -> List[str]:
     """
-    Detect potential confounders based on correlation.
+    List variables correlated with both the treatment and the outcome.
+
+    **This does not identify confounders.** A mediator (treatment -> m ->
+    outcome) and a collider's relatives pass the same test, and adjusting for a
+    mediator removes part of the effect while adjusting for a collider creates
+    bias. Use the result only as a list of candidates to check against a causal
+    graph or domain knowledge, never as an adjustment set on its own.
     
     Parameters
     ----------
@@ -478,9 +504,9 @@ def create_example_data() -> pd.DataFrame:
     base_price = np.random.uniform(10, 100, n)
     
     # Outcome: conversion
-    # True causal effects:
-    # - page_load_time: negative effect (-0.05 per second)
-    # - price: negative effect (-0.002 per dollar)
+    # True causal effects, on the log-odds scale of conversion:
+    # - page_load_time: -0.1 per second
+    # - price: -0.01 per dollar
     # - traffic_source affects base rate
     # - device affects base rate
     
@@ -543,7 +569,8 @@ class CausalEffectEstimator:
         Parameters
         ----------
         method : str
-            Estimation method: 'ols', 'ipw', 'dr', 'matching'
+            Estimation method: 'ols', 'ipw' or 'dr'. 'ipw' and 'dr' need a
+            0/1 treatment.
         **kwargs
             Method-specific arguments
             
@@ -552,14 +579,11 @@ class CausalEffectEstimator:
         float
             Point estimate
         """
-        if method == 'ols':
-            return self._ols_estimate()
-        elif method == 'ipw':
-            return self._ipw_estimate()
-        elif method == 'dr':
-            return self._dr_estimate()
-        else:
-            raise ValueError(f"Unknown method: {method}")
+        if method not in ('ols', 'ipw', 'dr'):
+            raise ValueError(f"Unknown method: {method}. Choose 'ols', 'ipw' or 'dr'")
+        self._method = method
+        return {'ols': self._ols_estimate, 'ipw': self._ipw_estimate,
+                'dr': self._dr_estimate}[method]()
     
     def _ols_estimate(self) -> float:
         """OLS regression estimate."""
@@ -627,7 +651,9 @@ class CausalEffectEstimator:
     
     def confidence_interval(self, n_bootstrap: int = 500, ci_level: float = 0.95) -> Tuple[float, float]:
         """
-        Get bootstrap confidence interval.
+        Bootstrap percentile interval for the method last used in
+        :meth:`estimate` (OLS if none was used yet). Each resample re-runs that
+        whole estimator, propensity and outcome models included.
         
         Parameters
         ----------
@@ -641,9 +667,20 @@ class CausalEffectEstimator:
         tuple
             (lower, upper)
         """
-        _, lower, upper = bootstrap_effect(
-            self.data, self.treatment, self.outcome,
-            self.confounders, n_bootstrap, ci_level
-        )
-        self._ci = (lower, upper)
+        method = self._method or 'ols'
+        point = self._estimate
+        original = self.data
+        n = len(original)
+        draws = []
+        try:
+            for _ in range(n_bootstrap):
+                self.data = original.iloc[np.random.choice(n, size=n, replace=True)]
+                draws.append({'ols': self._ols_estimate, 'ipw': self._ipw_estimate,
+                              'dr': self._dr_estimate}[method]())
+        finally:
+            self.data = original
+            self._estimate = point
+        alpha = (1 - ci_level) / 2
+        lower, upper = np.percentile(draws, [alpha * 100, (1 - alpha) * 100])
+        self._ci = (float(lower), float(upper))
         return self._ci

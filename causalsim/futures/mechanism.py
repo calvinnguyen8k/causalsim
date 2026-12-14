@@ -59,7 +59,8 @@ class MechanismPrior:
 
     def enforce(self, value, year, report):
         if self.valid_range is None:
-            return value
+            # no declared range, but a declared saturation still applies
+            return value if self.saturates_at is None else np.minimum(value, self.saturates_at)
         lo, hi = self.valid_range
         below = value < lo
         above = value > hi

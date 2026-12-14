@@ -588,16 +588,24 @@ class ExperimentAnalysis:
         )
     
     def _test_interaction(self, covariate: str) -> float:
-        """Test for treatment-covariate interaction."""
+        """F-test that the treatment effect does not vary with ``covariate``.
+
+        A numeric covariate enters linearly; a categorical one (text, or
+        boolean) as indicator columns, giving one interaction per level beyond
+        the first.
+        """
         from sklearn.linear_model import LinearRegression
-        
-        # Model with interaction
-        data = self.data.copy()
-        data['_interaction'] = data[self.treatment] * data[covariate]
-        
-        X_full = data[[self.treatment, covariate, '_interaction']].values
-        X_reduced = data[[self.treatment, covariate]].values
-        y = data[self.outcome].values
+
+        data = self.data
+        col = data[covariate]
+        if pd.api.types.is_numeric_dtype(col) and not pd.api.types.is_bool_dtype(col):
+            Z = col.to_numpy(dtype=float)[:, None]
+        else:
+            Z = pd.get_dummies(col.astype(str), drop_first=True).to_numpy(dtype=float)
+        t = data[self.treatment].to_numpy(dtype=float)[:, None]
+        X_full = np.hstack([t, Z, t * Z])
+        X_reduced = np.hstack([t, Z])
+        y = data[self.outcome].to_numpy(dtype=float)
         
         # F-test for interaction term
         model_full = LinearRegression().fit(X_full, y)
@@ -607,11 +615,12 @@ class ExperimentAnalysis:
         rss_reduced = np.sum((y - model_reduced.predict(X_reduced)) ** 2)
         
         n = len(y)
-        p_full = 3
-        p_reduced = 2
-        
-        f_stat = ((rss_reduced - rss_full) / (p_full - p_reduced)) / (rss_full / (n - p_full))
-        p_value = 1 - stats.f.cdf(f_stat, p_full - p_reduced, n - p_full)
+        p_full = X_full.shape[1] + 1          # + intercept
+        q = Z.shape[1]                        # interaction terms tested
+        if q == 0 or n - p_full <= 0:
+            return float('nan')
+        f_stat = ((rss_reduced - rss_full) / q) / (rss_full / (n - p_full))
+        p_value = float(stats.f.sf(f_stat, q, n - p_full))
         
         return p_value
     

@@ -321,7 +321,9 @@ def plot_sensitivity(
     Parameters
     ----------
     bounds : dict
-        {gamma: (lower, upper)} dictionary
+        ``{strength: (lower, upper)}``, where strength is the partial R-squared of
+        a hidden confounder with both treatment and outcome, as returned by
+        ``CausalValidator.sensitivity_analysis`` or ``CausalSimulator.validate``
     original_estimate : float
         Original effect estimate
     ax : matplotlib.axes.Axes, optional
@@ -340,12 +342,13 @@ def plot_sensitivity(
     if ax is None:
         fig, ax = plt.subplots(figsize=figsize)
     
-    gammas = sorted(bounds.keys())
+    gammas = sorted(bounds.keys(), key=float)
+    xs = [float(g) for g in gammas]
     lowers = [bounds[g][0] for g in gammas]
     uppers = [bounds[g][1] for g in gammas]
     
     # Shaded region
-    ax.fill_between(gammas, lowers, uppers, alpha=0.3, 
+    ax.fill_between(xs, lowers, uppers, alpha=0.3, 
                     color=STYLE['colors']['primary'], label='Effect bounds')
     
     # Original estimate
@@ -356,7 +359,7 @@ def plot_sensitivity(
     ax.axhline(0, color=STYLE['colors']['negative'],
                linestyle='--', linewidth=1, label='Null effect')
     
-    ax.set_xlabel('Confounding Strength (Γ)')
+    ax.set_xlabel('Hidden confounder strength (partial R²)')
     ax.set_ylabel('Causal Effect')
     ax.set_title(title, fontsize=14)
     ax.legend()

@@ -153,7 +153,9 @@ def resolve_lever(scenario, lever, default, years):
         elif iv.year > years[-1]:
             continue
         else:
-            start = years.index(iv.year)
+            # first step at or after the intervention: a label between steps
+            # (a year on a monthly horizon, say) takes effect at the next step
+            start = next(k for k, y in enumerate(years) if y >= iv.year)
         base = path[start - 1] if start > 0 else path[0]
         if iv.ramp_to is not None:
             for k in range(start, len(years)):

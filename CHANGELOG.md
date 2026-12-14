@@ -1,5 +1,57 @@
 # Changelog
 
+## Unreleased: second audit pass (December 2026)
+
+Every public method was reviewed, and each one with a numerical answer was run
+against simulated data with a known answer. New regression tests are at the end
+of `tests/test_audit_regressions.py`.
+
+### Fixed
+- `utils.simulate_data` dropped every `feature_*` column (`DataFrame.update`
+  only touches existing columns) while the returned graph listed them.
+- `utils.evaluate_graph` counted a reversed edge as two errors and an
+  undetermined (two-way) edge as a false positive; SHD now follows the
+  standard definition.
+- `utils.bootstrap_effect` returned the bootstrap mean as the point estimate;
+  it now returns the full-sample estimate.
+- `utils.CausalEffectEstimator.confidence_interval` always bootstrapped OLS,
+  whatever method produced the estimate; it now re-runs the method used.
+  `'matching'` was documented but never implemented and is no longer listed.
+- `utils.detect_confounders` documents that correlation also flags mediators
+  and colliders, which must not be adjusted for.
+- `SensitivityResult` summaries read the half-sample stability share as a
+  p-value (any share above 0.05 passed); refutations are now included.
+- `agents`: assigned treatments drifted toward neighbours' values under the
+  default update rule, so almost every agent ended up "treated" and the
+  control group vanished. Treatments set with `set_treatment` or `intervene`
+  are now held fixed. `analyze_network_effects` regresses the outcome on own
+  treatment and the share of treated neighbours (direct and spillover effects
+  with robust standard errors) instead of a comparison that mixed the two and
+  returned 0 when it could not estimate. Random and small-world networks are
+  now undirected, as Erdos-Renyi and Watts-Strogatz are; the grid handles any
+  number of agents.
+- `ExperimentAnalysis.analyze_heterogeneity` failed on text covariates; the
+  interaction F-test now uses indicator columns for categories.
+- `simulate_intervention(condition=...)` chooses mechanism forms within the
+  subgroup, where an interaction can become a straight line.
+- `adapters.from_dowhy` failed with current DoWhy, which stores a graph object
+  rather than GML text. `EconMLAdapter.fit_causal_forest` explains that it
+  needs effect modifiers instead of failing inside EconML.
+- `futures`: a declared `saturates_at` was ignored when no `valid_range` was
+  set; an intervention dated between horizon labels raised an error;
+  `Comparison.table`'s P(>base) compared each draw with the baseline mean
+  instead of the same draw; backtest MAPE became NaN when any observation was
+  zero, and the calibration note ignored sample size (5 of 5 anchors inside
+  the interval was called "too wide"), it now uses an exact binomial test.
+- The sensitivity plot labels its axis as partial R-squared, not Rosenbaum's
+  gamma.
+
+### Reverted from the first pass
+- The uplift causal forest no longer sets `discrete_treatment=True` for 0/1
+  treatments. With EconML's default nuisance models that setting had higher
+  bias and variance in known-truth checks (ATE error -0.031 +/- 0.047 against
+  -0.001 +/- 0.019).
+
 ## Unreleased: correctness audit (December 2026)
 
 Every item below was reproduced with simulated data whose answer is known, and
@@ -38,7 +90,6 @@ each has a regression test in `tests/test_audit_regressions.py`.
   (random scores now give about zero); `auuc_random` added. Segments are named
   by uplift rank: the four classic groups cannot be identified from uplift.
   `fit('t_learner')` predicts on new data. In-sample evaluation warns.
-  Causal forest uses `discrete_treatment` for 0/1 treatments.
 - `to_econml` / `to_causalml` leave out variables downstream of the treatment
   and use the backdoor set as controls.
 - `rank_drivers` keeps shifts inside the observed range and switches binary

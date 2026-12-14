@@ -288,9 +288,11 @@ class UpliftModeler:
         T = self.data[self.treatment].values.reshape(-1, 1)
         Y = self.data[self.outcome].values
         
-        binary_t = set(np.unique(T).tolist()) <= {0, 1}
-        model = CausalForestDML(discrete_treatment=binary_t, random_state=self.random_state)
-        model.fit(Y, T.ravel() if binary_t else T, X=X)
+        # The treatment is passed as numeric even when it is 0/1: with EconML's
+        # default nuisance models this gave lower bias and variance in our
+        # known-truth checks than discrete_treatment=True.
+        model = CausalForestDML(random_state=self.random_state)
+        model.fit(Y, T, X=X)
         
         self._model = model
         self._uplift_scores = model.effect(X).flatten()

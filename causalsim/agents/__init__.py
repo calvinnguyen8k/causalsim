@@ -105,6 +105,8 @@ class AgentBasedSimulator:
         # Initialize agents
         self.agents: List[Agent] = []
         self._network = None
+        # Variables set by set_treatment() or intervene(): do() holds them fixed
+        self._held: set = set()
         self._history: List[SimulationStep] = []
         
         # Build network
@@ -125,72 +127,61 @@ class AgentBasedSimulator:
         else:
             raise ValueError(f"Unknown network type: {self.network_type}")
     
+    def _link(self, i: int, j: int) -> None:
+        """Add the undirected edge i - j (each agent lists the other)."""
+        if i != j and j not in self.agents[i].connections:
+            self.agents[i].connections.append(j)
+            self.agents[j].connections.append(i)
+
+    def _unlink(self, i: int, j: int) -> None:
+        self.agents[i].connections.remove(j)
+        self.agents[j].connections.remove(i)
+
     def _build_random_network(self):
-        """Build Erdos-Renyi random network."""
-        for i, agent in enumerate(self.agents):
-            for j in range(self.n_agents):
-                if i != j and np.random.random() < self.network_density:
-                    agent.connections.append(j)
-    
+        """Erdos-Renyi G(n, p): each pair is linked with probability ``network_density``."""
+        for i in range(self.n_agents):
+            for j in range(i + 1, self.n_agents):
+                if np.random.random() < self.network_density:
+                    self._link(i, j)
+
     def _build_small_world_network(self, k: int = 4, p: float = 0.1):
-        """Build Watts-Strogatz small-world network."""
-        # Start with ring lattice
-        for i, agent in enumerate(self.agents):
+        """Watts-Strogatz: a ring where each agent links to its k nearest
+        neighbours, then each edge's far end is rewired with probability p."""
+        n = self.n_agents
+        for i in range(n):
             for j in range(1, k // 2 + 1):
-                agent.connections.append((i + j) % self.n_agents)
-                agent.connections.append((i - j) % self.n_agents)
-        
-        # Rewire with probability p
-        for agent in self.agents:
-            for idx, neighbor in enumerate(agent.connections.copy()):
-                if np.random.random() < p:
-                    # Rewire to random node
-                    new_neighbor = np.random.randint(self.n_agents)
-                    if new_neighbor != agent.id and new_neighbor not in agent.connections:
-                        agent.connections[idx] = new_neighbor
-    
+                self._link(i, (i + j) % n)
+        for i in range(n):
+            for j in range(1, k // 2 + 1):
+                old = (i + j) % n
+                if old in self.agents[i].connections and np.random.random() < p:
+                    choices = [c for c in range(n) if c != i and c not in self.agents[i].connections]
+                    if choices:
+                        self._unlink(i, old)
+                        self._link(i, int(np.random.choice(choices)))
+
     def _build_scale_free_network(self, m: int = 2):
-        """Build Barabasi-Albert scale-free network."""
-        # Start with small complete graph
+        """Barabasi-Albert preferential attachment, starting from a clique of m + 1."""
         for i in range(m + 1):
-            for j in range(m + 1):
-                if i != j:
-                    self.agents[i].connections.append(j)
-        
-        # Add remaining nodes with preferential attachment
+            for j in range(i + 1, m + 1):
+                self._link(i, j)
         for i in range(m + 1, self.n_agents):
-            # Degree of each existing node
-            degrees = [len(self.agents[j].connections) for j in range(i)]
-            total_degree = sum(degrees)
-            
-            if total_degree == 0:
-                probs = [1/i] * i
-            else:
-                probs = [d / total_degree for d in degrees]
-            
-            # Connect to m nodes with probability proportional to degree
-            targets = np.random.choice(i, size=m, replace=False, p=probs)
-            for target in targets:
-                self.agents[i].connections.append(target)
-                self.agents[target].connections.append(i)
-    
+            degrees = np.array([len(self.agents[j].connections) for j in range(i)], dtype=float)
+            probs = degrees / degrees.sum() if degrees.sum() > 0 else np.full(i, 1 / i)
+            for target in np.random.choice(i, size=m, replace=False, p=probs):
+                self._link(i, int(target))
+
     def _build_grid_network(self):
-        """Build 2D grid network."""
-        side = int(np.sqrt(self.n_agents))
-        
-        for i, agent in enumerate(self.agents):
-            row, col = i // side, i % side
-            
-            # Connect to neighbors
-            if row > 0:
-                agent.connections.append((row - 1) * side + col)
-            if row < side - 1:
-                agent.connections.append((row + 1) * side + col)
-            if col > 0:
-                agent.connections.append(row * side + col - 1)
-            if col < side - 1:
-                agent.connections.append(row * side + col + 1)
-    
+        """2D grid, row by row; works when n is not a perfect square."""
+        side = int(np.ceil(np.sqrt(self.n_agents)))
+        for i in range(self.n_agents):
+            row, col = divmod(i, side)
+            right, down = i + 1, i + side
+            if col < side - 1 and right < self.n_agents:
+                self._link(i, right)
+            if down < self.n_agents:
+                self._link(i, down)
+
     def initialize_agents(
         self,
         initial_state: Optional[Dict[str, float]] = None,
@@ -257,8 +248,12 @@ class AgentBasedSimulator:
         else:
             raise ValueError(f"Unknown selection: {selection}")
         
+        treated = set(int(t) for t in treated_ids)
         for agent in self.agents:
-            agent.state[treatment_var] = value if agent.id in treated_ids else 0
+            agent.state[treatment_var] = value if agent.id in treated else 0
+        # Assigned treatment is an intervention: it stays fixed while the
+        # simulation runs instead of drifting toward neighbours' values.
+        self._held.add(treatment_var)
     
     def simulate(
         self,
@@ -274,7 +269,9 @@ class AgentBasedSimulator:
         steps : int
             Number of simulation steps
         update_rule : callable, optional
-            Custom update function f(agent, neighbors, step) -> new_state
+            Custom update function f(agent, neighbors, step) -> new_state.
+            Variables set with :meth:`set_treatment` or :meth:`intervene` are
+            held at their assigned values whatever the rule returns.
         record_all : bool
             Whether to record all agent states (memory intensive)
             
@@ -303,6 +300,10 @@ class AgentBasedSimulator:
             
             # Apply updates
             for agent, new_state in zip(self.agents, new_states):
+                new_state = dict(new_state)
+                for var in self._held:          # interventions are not updated
+                    if var in agent.state:
+                        new_state[var] = agent.state[var]
                 agent.update(new_state)
             
             # Record step
@@ -435,53 +436,53 @@ class AgentBasedSimulator:
         outcome_var: str
     ) -> Dict[str, float]:
         """
-        Analyze network/spillover effects.
-        
-        Parameters
-        ----------
-        treatment_var : str
-            Treatment variable
-        outcome_var : str
-            Outcome variable
-            
-        Returns
-        -------
-        dict
-            Network effect estimates
+        Direct and spillover effects of a randomly assigned treatment.
+
+        Fits ``outcome = a + direct * own_treatment + spillover * share_of_treated_neighbours``
+        by least squares across agents. With treatment assigned at random (as
+        :meth:`set_treatment` does with ``selection='random'``) both
+        coefficients are unbiased under this linear exposure model:
+
+        - ``direct_effect``: treating an agent, its neighbours unchanged
+        - ``spillover_effect``: going from no treated neighbours to all treated
+        - ``total_effect``: treating everyone versus no one (their sum)
+
+        Standard errors are heteroskedasticity-robust (HC1). Outcomes of
+        neighbouring agents are correlated, so treat them as approximate.
+        With ``selection`` other than 'random' the treatment is chosen by
+        degree and the coefficients are not causal. Returns NaN for an effect
+        the design cannot estimate (for example when every agent is treated).
         """
-        treated = []
-        control = []
-        spillover = []
-        
-        for agent in self.agents:
-            is_treated = agent.state.get(treatment_var, 0) > 0
-            outcome = agent.state.get(outcome_var, 0)
-            
-            # Check if neighbors are treated
-            neighbor_treatment = np.mean([
-                self.agents[i].state.get(treatment_var, 0)
-                for i in agent.connections
-            ]) if agent.connections else 0
-            
-            if is_treated:
-                treated.append(outcome)
-            elif neighbor_treatment > 0:
-                spillover.append(outcome)
-            else:
-                control.append(outcome)
-        
-        direct_effect = np.mean(treated) - np.mean(control) if treated and control else 0
-        spillover_effect = np.mean(spillover) - np.mean(control) if spillover and control else 0
-        
-        return {
-            'direct_effect': direct_effect,
-            'spillover_effect': spillover_effect,
-            'total_effect': direct_effect + spillover_effect,
-            'n_treated': len(treated),
-            'n_spillover': len(spillover),
-            'n_control': len(control)
+        T = np.array([float(a.state.get(treatment_var, 0) != 0) for a in self.agents])
+        Y = np.array([float(a.state.get(outcome_var, np.nan)) for a in self.agents])
+        S = np.array([np.mean([T[j] for j in a.connections]) if a.connections else 0.0
+                      for a in self.agents])
+        ok = ~np.isnan(Y)
+        X = np.column_stack([np.ones(ok.sum()), T[ok], S[ok]])
+        y = Y[ok]
+        n, k = X.shape
+        out = {
+            'direct_effect': float('nan'), 'spillover_effect': float('nan'),
+            'total_effect': float('nan'), 'direct_se': float('nan'), 'spillover_se': float('nan'),
+            'n_treated': int(T[ok].sum()), 'n_control': int((1 - T[ok]).sum()),
+            'n_exposed_control': int(((T[ok] == 0) & (S[ok] > 0)).sum()),
         }
-    
+        if n <= k or np.linalg.matrix_rank(X) < k:
+            warnings.warn("Own treatment and neighbours' treatment are not both varying; "
+                          "the effects cannot be separated.", UserWarning, stacklevel=2)
+            return out
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        resid = y - X @ beta
+        bread = np.linalg.inv(X.T @ X)
+        meat = (X * resid[:, None] ** 2).T @ X
+        cov = bread @ meat @ bread * n / (n - k)
+        out.update({
+            'direct_effect': float(beta[1]), 'spillover_effect': float(beta[2]),
+            'total_effect': float(beta[1] + beta[2]),
+            'direct_se': float(np.sqrt(cov[1, 1])), 'spillover_se': float(np.sqrt(cov[2, 2])),
+        })
+        return out
+
     def intervene(
         self,
         variable: str,
@@ -505,6 +506,7 @@ class AgentBasedSimulator:
         
         for i in agent_ids:
             self.agents[i].state[variable] = value
+        self._held.add(variable)
     
     def get_results(self) -> pd.DataFrame:
         """Get simulation results as DataFrame."""

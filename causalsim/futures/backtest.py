@@ -26,6 +26,7 @@ intervals are calibrated rather than merely wide.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import comb
 
 import numpy as np
 
@@ -62,24 +63,40 @@ class BacktestResult:
 
     @property
     def mape(self):
-        if not self.scores:
+        """Mean absolute percentage error over anchors with a non-zero observation."""
+        errs = [abs(s.pct_error) for s in self.scores if not np.isnan(s.pct_error)]
+        return float(np.mean(errs)) if errs else float("nan")
+
+    def coverage_p_value(self):
+        """Two-sided exact binomial p-value of the observed coverage against
+        the nominal 90 percent. Anchors on one path are correlated, so this is
+        a guide rather than an exact test."""
+        n = len(self.scores)
+        if n == 0:
             return float("nan")
-        return float(np.mean([abs(s.pct_error) for s in self.scores]))
+        k = sum(s.inside_90 for s in self.scores)
+        pmf = [comb(n, j) * 0.9 ** j * 0.1 ** (n - j) for j in range(n + 1)]
+        return float(min(1.0, sum(p for p in pmf if p <= pmf[k] * (1 + 1e-9))))
 
     def calibration_note(self):
         c = self.coverage
         if np.isnan(c):
             return "no anchors scored"
-        if len(self.scores) < 5:
-            return (f"Only {len(self.scores)} anchors scored. Too few to say "
+        n = len(self.scores)
+        if n < 5:
+            return (f"Only {n} anchors scored. Too few to say "
                     f"anything about calibration; add more observations.")
-        if c > 0.97:
-            return ("Intervals are too wide. Coverage above the nominal 90 "
-                    "percent means the priors are not doing any work.")
-        if c < 0.75:
-            return ("Intervals are too narrow. The model is more confident "
-                    "than its record justifies.")
-        return "Intervals are roughly calibrated against this window."
+        p = self.coverage_p_value()
+        if p >= 0.05:
+            return (f"Coverage {c:.0%} of {n} anchors is consistent with the nominal "
+                    f"90 percent (binomial p = {p:.2f}).")
+        if c > 0.9:
+            return (f"Intervals are too wide: {c:.0%} coverage of {n} anchors is above "
+                    f"the nominal 90 percent (binomial p = {p:.3f}), so the priors are "
+                    "not doing enough work.")
+        return (f"Intervals are too narrow: {c:.0%} coverage of {n} anchors is below "
+                f"the nominal 90 percent (binomial p = {p:.3f}); the model is more "
+                "confident than its record justifies.")
 
     def summary(self):
         lines = [f"Backtest {self.window[0]} to {self.window[1]}",
@@ -94,7 +111,7 @@ class BacktestResult:
 
     def to_dict(self):
         return dict(window=list(self.window), mape=self.mape,
-                    coverage=self.coverage,
+                    coverage=self.coverage, coverage_p_value=self.coverage_p_value(),
                     anchors=[s.__dict__ for s in self.scores])
 
 

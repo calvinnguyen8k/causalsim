@@ -278,3 +278,157 @@ def test_add_edge_restores_and_never_severs():
 
 def test_rewire_routes_the_new_parent():
     assert (_rule_run([("flag > 0.5", SI.rewire("u", "y", "w"))]) == 7).all()
+
+
+# ===================== second audit pass: remaining modules =====================
+
+from causalsim.utils import simulate_data, evaluate_graph, bootstrap_effect, CausalEffectEstimator
+from causalsim.results import CausalEffect, SensitivityResult
+from causalsim.agents import AgentBasedSimulator
+from causalsim.futures.mechanism import MechanismPrior, SupportReport
+from causalsim.futures.scenario import Scenario, resolve_lever
+from causalsim.futures.backtest import BacktestResult, AnchorScore
+
+
+def test_simulate_data_returns_every_variable_in_its_graph():
+    data, graph = simulate_data(300, n_features=3, random_state=0)
+    assert set(graph) <= set(data.columns)
+
+
+def test_evaluate_graph_counts_a_reversed_edge_once():
+    assert evaluate_graph({"a": ["b"], "b": []}, {"b": ["a"], "a": []})["shd"] == 1
+    assert evaluate_graph({"a": ["b"], "b": ["a"]}, {"b": ["a"], "a": []})["shd"] == 1
+    assert evaluate_graph({"b": ["a"]}, {"b": ["a"]})["shd"] == 0
+
+
+def test_bootstrap_effect_point_estimate_is_the_full_sample_fit():
+    rng = np.random.default_rng(0)
+    t = rng.normal(size=400)
+    df = pd.DataFrame({"t": t, "y": 0.5 * t + rng.normal(size=400)})
+    est, _, _ = bootstrap_effect(df, "t", "y", n_bootstrap=20)
+    assert est == pytest.approx(np.polyfit(df.t, df.y, 1)[0], abs=1e-10)
+
+
+def test_estimator_interval_comes_from_the_method_used():
+    rng = np.random.default_rng(1)
+    n = 1500
+    z = rng.normal(size=n)
+    t = (rng.uniform(size=n) < 1 / (1 + np.exp(-2 * z))).astype(int)
+    df = pd.DataFrame({"t": t, "z": z, "y": z + 1.0 * t + rng.normal(size=n)})
+    ce = CausalEffectEstimator(df, "t", "y", ["z"])
+    np.random.seed(0)
+    est = ce.estimate("ipw")
+    lo, hi = ce.confidence_interval(n_bootstrap=100)
+    assert lo < est < hi and ce._estimate == est
+    with pytest.raises(ValueError):
+        ce.estimate("matching")
+
+
+def test_placebo_summary_reads_stability_as_a_share():
+    eff = CausalEffect("x", 1, 0, "y", 1.0, 0.5, 1.5, 0.01, 10)
+    text = SensitivityResult(eff, placebo_results={"placebo_treatment": 0.5, "subset_stability": 0.6}).summary()
+    assert "subset_stability: same sign in 60% of half-samples [FAIL]" in text
+
+
+def test_agent_networks_are_undirected():
+    for net in ("random", "small_world", "scale_free", "grid"):
+        s = AgentBasedSimulator(n_agents=150, network_type=net, network_density=0.05, random_state=0)
+        assert all(a.id in s.agents[j].connections for a in s.agents for j in a.connections), net
+
+
+def test_assigned_treatment_is_held_during_simulation():
+    s = AgentBasedSimulator(n_agents=200, network_type="small_world", random_state=1)
+    s.initialize_agents(y=1.0)
+    s.set_treatment("t", 1.0, fraction=0.3)
+    s.simulate(15)
+    assert set(np.round([a.state["t"] for a in s.agents], 9)) == {0.0, 1.0}
+
+
+def test_network_effects_recover_direct_and_spillover():
+    s = AgentBasedSimulator(n_agents=3000, network_type="small_world", random_state=2)
+    s.initialize_agents(y=0.0, random_init=False)
+    s.set_treatment("t", 1.0, fraction=0.5)
+    T = {a.id: a.state["t"] for a in s.agents}
+    rng = np.random.default_rng(0)
+    for a in s.agents:
+        a.state["y"] = 2 * T[a.id] + 3 * np.mean([T[j] for j in a.connections]) + rng.normal()
+    out = s.analyze_network_effects("t", "y")
+    assert out["direct_effect"] == pytest.approx(2, abs=4 * out["direct_se"])
+    assert out["spillover_effect"] == pytest.approx(3, abs=4 * out["spillover_se"])
+
+
+def test_saturation_applies_without_a_declared_range():
+    m = MechanismPrior("x", "y", saturates_at=5.0)
+    assert m.enforce(np.array([3.0, 9.0]), 2026, SupportReport()).tolist() == [3.0, 5.0]
+
+
+def test_lever_step_between_horizon_labels_takes_effect_at_the_next_step():
+    s = Scenario("s").path("lever", {202650: 1.0})    # between 202612 and 202701
+    assert resolve_lever(s, "lever", 0.0, [202612, 202701, 202702]).tolist() == [0.0, 1.0, 1.0]
+    late = Scenario("late").path("lever", {202799: 1.0})   # after the horizon: no effect
+    assert resolve_lever(late, "lever", 0.0, [202612, 202701, 202702]).tolist() == [0.0, 0.0, 0.0]
+    s2 = Scenario("s2").path("lever", {202613: 1.0})
+    assert resolve_lever(s2, "lever", 0.0, [202612, 202701, 202702]).tolist() == [0.0, 1.0, 1.0]
+
+
+def test_backtest_mape_ignores_zero_observations_and_calibration_uses_sample_size():
+    scores = [AnchorScore("a", 2000 + k, 0.0 if k == 0 else 1.0, 1.1, 0.1,
+                          float("nan") if k == 0 else 0.1, True, 0.0) for k in range(5)]
+    r = BacktestResult(scores, (2000, 2004))
+    assert r.mape == pytest.approx(0.1)
+    assert "consistent with the nominal" in r.calibration_note()      # 5 of 5 is not evidence of too wide
+
+
+def test_comparison_probability_is_paired_on_draws():
+    s = TemporalSCM(horizon=range(2), draws=2000, seed=0)
+    s.parameter("u", "normal", loc=0.0, scale=1.0)
+    s.lever("k", default=0.0)
+    s.add_equation("y", lambda c: c.p.u + c.lever("k"))
+    from causalsim.futures import compare
+    cmp = compare(s, [Scenario("base"), Scenario("up").set("k", 0.01)], target="y")
+    line = [l for l in cmp.table().splitlines() if l.strip().startswith("up")][0]
+    assert line.split()[-1] == "1.00"        # higher in every draw
+
+
+def test_conditional_effect_chooses_mechanisms_within_the_subgroup():
+    rng = np.random.default_rng(3)
+    n = 3000
+    s = rng.integers(0, 2, n); x = rng.normal(size=n)                       # noqa: E702
+    sim = _sim(pd.DataFrame({"s": s, "x": x, "y": (1 + 2 * s) * x + rng.normal(size=n)}), {"y": ["x", "s"]})
+    sub = sim.data[sim.data.s == 1]
+    e = sim.simulate_intervention("x", sub.x.mean() + 1, condition={"s": 1}, n_bootstrap=10)
+    assert e.point_estimate == pytest.approx(3.0, abs=0.1)
+
+
+def test_heterogeneity_accepts_a_text_covariate():
+    rng = np.random.default_rng(4)
+    n = 2000
+    seg = rng.choice(["north", "south"], n); t = rng.integers(0, 2, n)      # noqa: E702
+    y = t * np.where(seg == "north", 2.0, 0.5) + rng.normal(size=n)
+    h = ExperimentAnalysis(pd.DataFrame({"seg": seg, "t": t, "y": y}), "t", "y").analyze_heterogeneity(["seg"])[0]
+    assert h.interaction_pvalue < 1e-6
+    assert h.segments["north"] == pytest.approx(2.0, abs=0.2)
+
+
+def test_from_dowhy_reads_the_current_graph_object():
+    pytest.importorskip("dowhy")
+    from causalsim.adapters import to_dowhy, from_dowhy
+    rng = np.random.default_rng(5)
+    z = rng.normal(size=300); x = z + rng.normal(size=300)                  # noqa: E702
+    sim = CausalSimulator(pd.DataFrame({"z": z, "x": x, "y": x + z + rng.normal(size=300)}), "y",
+                          treatment_vars=["x"], random_state=0)
+    sim.set_graph({"x": ["z"], "y": ["x", "z"]})
+    g = from_dowhy(to_dowhy(sim)).graph
+    assert set(g["y"]) == {"x", "z"} and g["x"] == ["z"]
+
+
+def test_causal_forest_explains_why_it_needs_effect_modifiers():
+    pytest.importorskip("econml")
+    from causalsim.adapters import EconMLAdapter
+    rng = np.random.default_rng(6)
+    z = rng.normal(size=300); x = z + rng.normal(size=300)                  # noqa: E702
+    sim = CausalSimulator(pd.DataFrame({"z": z, "x": x, "y": x + z + rng.normal(size=300)}), "y",
+                          treatment_vars=["x"], random_state=0)
+    sim.set_graph({"x": ["z"], "y": ["x", "z"]})
+    with pytest.raises(ValueError, match="no pre-treatment variables"):
+        EconMLAdapter(sim).fit_causal_forest()

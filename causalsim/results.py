@@ -192,9 +192,15 @@ class SensitivityResult:
             return "No placebo tests run."
         
         lines = ["Placebo Test Results", "=" * 40]
-        for test_name, p_value in self.placebo_results.items():
-            status = "PASS" if p_value > 0.05 else "FAIL"
-            lines.append(f"  {test_name}: p={p_value:.4f} [{status}]")
+        for test_name, value in self.placebo_results.items():
+            if test_name == 'subset_stability':
+                # share of half-samples with the sign of the full estimate
+                status = "PASS" if value >= 0.9 else "FAIL"
+                lines.append(f"  {test_name}: same sign in {value:.0%} of half-samples [{status}]")
+            else:
+                # p-value of an effect that should not exist
+                status = "PASS" if value > 0.05 else "FAIL"
+                lines.append(f"  {test_name}: p={value:.4f} [{status}]")
         return "\n".join(lines)
     
     def summary(self) -> str:
@@ -220,6 +226,14 @@ class SensitivityResult:
         
         if self.placebo_results:
             sections.append(self.placebo_test_summary())
+            sections.append("")
+        
+        if self.refutation_results:
+            sections.append("Refutations")
+            sections.append("=" * 40)
+            for name, res in self.refutation_results.items():
+                ok = res.get('passed') if isinstance(res, dict) else None
+                sections.append(f"  {name}: {'PASS' if ok else 'FAIL'}")
             sections.append("")
         
         return "\n".join(sections)

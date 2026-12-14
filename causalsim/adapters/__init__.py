@@ -98,9 +98,12 @@ def from_dowhy(dowhy_model, data: Optional[pd.DataFrame] = None):
         treatment_vars=[treatment]
     )
     
-    # Extract graph from DoWhy if available
-    if hasattr(dowhy_model, '_graph'):
-        graph = _gml_to_graph(dowhy_model._graph)
+    # Extract graph from DoWhy if available. Recent DoWhy versions keep a
+    # CausalGraph object (wrapping a networkx DiGraph), older ones a GML string.
+    if getattr(dowhy_model, '_graph', None) is not None:
+        graph = _dowhy_graph_to_dict(dowhy_model._graph)
+        columns = set(data.columns)
+        graph = {v: [p for p in ps if p in columns] for v, ps in graph.items() if v in columns}
         simulator.set_graph(graph)
     
     return simulator
@@ -303,6 +306,20 @@ def _graph_to_gml(graph: Dict[str, List[str]]) -> str:
     return "\n".join(lines)
 
 
+def _dowhy_graph_to_dict(g) -> Dict[str, List[str]]:
+    """{child: [parents]} from a DoWhy graph: GML text, a CausalGraph, or a
+    networkx DiGraph. Unobserved nodes are dropped by the caller."""
+    if isinstance(g, str):
+        return _gml_to_graph(g)
+    nx_graph = getattr(g, '_graph', g)
+    if not hasattr(nx_graph, 'edges') or not hasattr(nx_graph, 'nodes'):
+        raise TypeError(f"Cannot read a graph from {type(g).__name__}")
+    out: Dict[str, List[str]] = {str(v): [] for v in nx_graph.nodes}
+    for a, b in nx_graph.edges:
+        out[str(b)].append(str(a))
+    return out
+
+
 def _gml_to_graph(gml_string: str) -> Dict[str, List[str]]:
     """Convert GML format to adjacency list."""
     graph = {}
@@ -395,7 +412,6 @@ class EconMLAdapter:
             raise ImportError("EconML not installed. Run: pip install econml")
         
         arrays = to_econml(self.simulator)
-        
         model = LinearDML(**kwargs)
         model.fit(
             arrays['Y'], 
@@ -415,7 +431,12 @@ class EconMLAdapter:
             raise ImportError("EconML not installed. Run: pip install econml")
         
         arrays = to_econml(self.simulator)
-        
+        if arrays['X'] is None:
+            raise ValueError(
+                "A causal forest estimates effects that vary with X, and there are no "
+                "pre-treatment variables outside the adjustment set to use as X. Use "
+                "fit_dml() for an average effect."
+            )
         model = CausalForestDML(**kwargs)
         model.fit(
             arrays['Y'],

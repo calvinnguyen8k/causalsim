@@ -140,12 +140,14 @@ class Comparison:
         lines = [f"{node} at {year}",
                  f"  {'scenario':32s} {'mean':>8s} {'90% interval':>20s} "
                  f"{'P(>base)':>9s}"]
+        # Runs share their parameter draws, so P(>base) compares each draw with
+        # the same draw under the baseline (a paired comparison).
         for name, r in self.runs.items():
             v = r.at(node, year)
             lines.append(
                 f"  {name:32s} {v.mean():8.3f} "
                 f"[{np.percentile(v, 5):8.3f}, {np.percentile(v, 95):7.3f}] "
-                f"{float((v > base.mean()).mean()):9.2f}")
+                f"{float((v > base).mean()):9.2f}")
         return "\n".join(lines)
 
     def diff(self, a, b, node=None, year=None):

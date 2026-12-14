@@ -464,8 +464,14 @@ class CausalSimulator:
             def estimate(frame):
                 return self._backdoor_adjustment(frame, variable, value, adjustment_set)
         else:
+            # Within a subgroup the mechanisms can be simpler than in the whole
+            # population (an interaction becomes a straight line), so their form
+            # is chosen again on the conditioned data, once, before the bootstrap.
+            kinds = (self._new_scm(dict(self._graph)).fit(data).mechanism_kinds
+                     if condition is not None else None)
+
             def estimate(frame):
-                return self._scm_effect(frame, variable, value)
+                return self._scm_effect(frame, variable, value, kinds=kinds)
 
         point_estimate = float(estimate(data))
 
@@ -535,7 +541,8 @@ class CausalSimulator:
                 stack.extend(self._parents(v))
         return seen
 
-    def _scm_effect(self, frame: pd.DataFrame, variable: str, value: float) -> float:
+    def _scm_effect(self, frame: pd.DataFrame, variable: str, value: float,
+                    kinds: Optional[Dict[str, str]] = None) -> float:
         """Effect of do(variable = value) on the target, with mechanisms fitted on ``frame``.
 
         Only the mechanisms on a causal path from ``variable`` to the target are
@@ -558,7 +565,8 @@ class CausalSimulator:
         sub = frame[columns]
         # Every resample uses the mechanism forms chosen on the full data, so the
         # bootstrap measures sampling variability of one estimator.
-        kinds = self._scm.mechanism_kinds if self._scm is not None else {}
+        if kinds is None:
+            kinds = self._scm.mechanism_kinds if self._scm is not None else {}
         scm.fit(sub, kinds={v: k for v, k in kinds.items() if v in on_path})
         counterfactual = scm.counterfactual(intervention={variable: value}, data=sub)
         return float(np.mean(counterfactual[self.target].values) - np.mean(sub[self.target].values))
