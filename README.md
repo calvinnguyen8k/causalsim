@@ -88,15 +88,20 @@ with hybrid, against 1, 2 and 0 for 0.6.0. Full results, including attribution, 
 ```python
 from causalsim.models import StructuralCausalModel
 
-scm = StructuralCausalModel()
-scm.fit(data)
+# The graph is required: without it every variable is a root and nothing responds
+scm = StructuralCausalModel(graph={'price': ['segment'], 'conversion': ['price', 'segment'], 'segment': []})
+scm.fit(data)              # each mechanism linear or gradient boosting, chosen by cross-validation
+scm.mechanism_kinds        # {'price': 'linear', 'conversion': 'gbm'}, for example
 
-# Generate counterfactuals
-counterfactuals = scm.counterfactual(
-    intervention={'price': 0.9 * current_price},
-    evidence={'traffic_source': 'paid'}
-)
+# What each row would have been with a 10% lower price
+cf = scm.counterfactual(intervention={'price': 0.9 * data['price'].mean()}, data=data)
 ```
+
+Counterfactuals keep each unit's own noise (abduction), so a row's counterfactual
+differs from its observed value only through the intervention. `evidence=` filters
+rows before computing; it is not Bayesian conditioning. `mechanism='linear'` or
+`'gbm'` fixes the form for every variable; `noise_type` controls sampling (`'empirical'`
+by default, which resamples observed values and residuals).
 
 ### 4. Marketing Attribution
 
@@ -138,25 +143,49 @@ nothing about diminishing returns.
 ```python
 from causalsim import ExperimentAnalysis
 
-exp = ExperimentAnalysis(data, treatment='new_feature', outcome='engagement')
-effect = exp.estimate_effect(method='dr')  # Doubly robust estimator
+exp = ExperimentAnalysis(data, treatment='new_feature', outcome='engagement',
+                         covariates=['user_tenure', 'activity_level'])
 
-# Check for heterogeneous effects
-het = exp.analyze_heterogeneity(covariates=['user_tenure', 'activity_level'])
+exp.estimate_effect()                              # difference in means (randomized tests)
+exp.estimate_effect(method='ols')                  # covariate-adjusted
+effect = exp.estimate_effect(method='dr')          # doubly robust (AIPW)
+exp.estimate_effect(method='ipw')
+exp.estimate_effect(method='matching')             # ATE; estimand='att' for the effect on the treated
+effect.diagnostics                                 # overlap: share of extreme propensities, effective sample size
+
+# Does the effect vary? Numeric or text covariates
+het = exp.analyze_heterogeneity(covariates=['user_tenure', 'region'])
+exp.power_analysis(effect_size=0.3)                # users per arm for 80% power
 ```
+
+`ipw`, `dr` and `matching` need `covariates`; without them they fall back to the
+difference in means. They warn when overlap is poor: units whose estimated
+propensity is below 0.01 or above 0.99, or weights that leave an effective sample
+under 10% of a group. Take that warning seriously: in a known-truth check with poor
+overlap, IPW returned 1.79 and matching 1.50 for a true effect of 1.0. Matching
+standard errors use the Abadie-Imbens estimator.
 
 ### 6. Uplift Modeling
 
 ```python
 from causalsim.uplift import UpliftModeler
 
-uplift = UpliftModeler(data, treatment='campaign', outcome='conversion')
-uplift.fit()
+train, holdout = data.iloc[:split], data.iloc[split:]      # hold out data for evaluation
 
-# Quantiles of predicted uplift, each with its observed treated-vs-control gap
-segments = uplift.segment_by_effect()
-uplift.evaluate(test_data=holdout)   # Qini (0 = random targeting), AUUC; use held-out data
+uplift = UpliftModeler(train, treatment='campaign', outcome='conversion')
+uplift.fit(method='x_learner')       # or 'two_model', 'transformed', 'causal_forest' (EconML)
+
+uplift.predict_uplift(holdout)       # predicted effect per user
+uplift.evaluate(test_data=holdout)   # Qini (0 = random targeting), AUUC with auuc_random as baseline
+segments = uplift.segment_by_effect()   # quantiles of predicted uplift with the observed gap in each
 ```
+
+Uplift scores are causal only when treatment was randomized, or when the features
+include everything that drove who was treated. Evaluate on held-out data: scores
+on the training data look better than they are, and the library warns when you do.
+Segments are named by rank; the classic Persuadables / Sure Things / Lost Causes /
+Sleeping Dogs cannot be identified from uplift scores (Sure Things and Lost Causes
+both have zero uplift).
 
 ### 7. Built-in Validation
 
@@ -168,7 +197,23 @@ sensitivity.robustness_value     # confounding needed to explain the effect away
 sensitivity.confounding_bounds   # range of the effect under a hidden confounder of given strength
 sensitivity.placebo_results      # a shuffled treatment should show no significant effect
 sensitivity.refutation_results   # random common cause, placebo treatment, data subsets
+
+# The full suite, with pass/fail per check and an overall assessment
+from causalsim.validation import CausalValidator
+validator = CausalValidator(simulator, random_state=0)
+validator.run_all_tests('price')
+print(validator.summary())
 ```
+
+The suite re-runs the real estimator: a permutation test with the treatment
+shuffled, a placebo outcome, half-sample stability, a random common cause, and
+Cinelli-Hazlett sensitivity to a hidden confounder. In known-truth checks a zero
+effect failed it in every run and a real effect passed in every run.
+
+**No check can detect a confounder that is not in the data.** The robustness
+value says how strong one would have to be (the share of leftover variation it
+would need to explain in both the treatment and the outcome); whether one that
+strong is plausible is a judgement about your domain.
 
 ### 8. Futures and Scenario Simulation
 
@@ -380,16 +425,39 @@ feature_importance = rf.feature_importances_
 ```python
 from causalsim import CausalSimulator
 
-sim = CausalSimulator(data, target='conversion')
-sim.discover_graph()  # Learn causal structure
+sim = CausalSimulator(data, target='conversion', confounders=['traffic_source'])
+sim.discover_graph()  # learn the structure, then review it, or state it with set_graph()
 
-# Explicitly models confounding
-# Distinguishes correlation from causation
-# Validates assumptions
-# Provides counterfactual predictions
+# Adjusts for the confounders the graph names
+# Propagates an intervention through mediators
+# Reports how strong a hidden confounder would have to be to change the answer
 
-drivers = sim.rank_drivers()  # TRUE causal importance
+drivers = sim.rank_drivers()  # effect of a one-SD change in each variable, given the graph
 ```
+
+## Before you trust a result
+
+The estimators are checked against simulated data with known answers (see
+`tests/test_audit_regressions.py` and [CHANGELOG.md](CHANGELOG.md)): in those checks
+their bias is near zero and their 95% intervals hold the truth about 95% of the
+time. That holds only when these assumptions do, and the library cannot check all
+of them for you:
+
+1. **The graph is right.** Every effect depends on it. Discovery on real data gets
+   edges and directions wrong; review the graph with someone who knows the domain,
+   or state it with `set_graph()`. Edges oriented by assumption are reported.
+   Discovery also misses an edge whose effect is cancelled by another path (a
+   direct effect of -0.5 offset by +0.5 through a confounder leaves no correlation
+   to find); no algorithm can recover that from data alone.
+2. **Every common cause of treatment and outcome is a column.** If one is missing,
+   every method is biased and every data-driven check can still pass.
+3. **Treated and untreated units overlap.** Watch for the overlap warning; restrict
+   to common support or estimate the effect on the treated when it appears.
+4. **Interventions stay inside the observed range.** Outside it the answer comes from
+   the assumed functional form, not the data; a warning is raised.
+5. **Models are judged on held-out data.** Especially uplift models.
+
+When you have a randomized experiment, use it to check the observational estimate.
 
 ## Project Structure
 
