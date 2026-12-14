@@ -1,25 +1,27 @@
-# PyCausalSim
+# CausalSim
 
-![PyCausalSim: data condensing into a causal graph that unrolls into simulated futures](docs/images/pycausalsim-hero.jpg)
+![CausalSim: data condensing into a causal graph that unrolls into simulated futures](docs/images/causalsim-hero.jpg)
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-**PyCausalSim** is a Python framework for causal discovery and inference through simulation. It answers two kinds of question with the same machinery.
+**CausalSim** is a Python framework for causal discovery and inference through simulation. It answers two kinds of question with the same machinery.
+
+> CausalSim is a fork of [PyCausalSim](https://pypi.org/project/pycausalsim/) 0.7.0 by Brian Curry / Vector1 Research, with the correctness fixes listed in [CHANGELOG.md](CHANGELOG.md). It is imported as `causalsim`.
 
 **Backward:** what caused the outcome already in your data? Discover the graph, estimate interventions, validate against unmeasured confounding.
 
 **Forward:** what happens under a policy nobody has tried yet? Specify a graph, unroll it over a horizon, and simulate scenarios far outside observed support, with the extrapolation declared rather than silent.
 
-Most causal libraries do only the first. The second needs time, declared mechanism, interventions on structure rather than value, and a way to score predictions after the fact. That is `pycausalsim.futures`.
+Most causal libraries do only the first. The second needs time, declared mechanism, interventions on structure rather than value, and a way to score predictions after the fact. That is `causalsim.futures`.
 
-## Why PyCausalSim?
+## Why CausalSim?
 
-Traditional analytics tell you *what* happened. PyCausalSim tells you *why* it happened and *what would happen if* you changed something.
+Traditional analytics tell you *what* happened. CausalSim tells you *why* it happened and *what would happen if* you changed something.
 
 ```python
-from pycausalsim import CausalSimulator
+from causalsim import CausalSimulator
 
 # Your conversion rate increased after reducing load time
 # But did load time CAUSE the increase? Or was it just correlation?
@@ -58,7 +60,7 @@ cannot determine is listed in both directions instead of being guessed. What you
 know about ordering settles more of them:
 
 ```python
-from pycausalsim.discovery import CausalDiscovery, undirected_edges
+from causalsim.discovery import CausalDiscovery, undirected_edges
 
 graph = CausalDiscovery().discover(
     data, method="ges",
@@ -84,7 +86,7 @@ with hybrid, against 1, 2 and 0 for 0.6.0. Full results, including attribution, 
 ### 3. Structural Causal Models (SCM)
 
 ```python
-from pycausalsim.models import StructuralCausalModel
+from causalsim.models import StructuralCausalModel
 
 scm = StructuralCausalModel()
 scm.fit(data)
@@ -99,7 +101,7 @@ counterfactuals = scm.counterfactual(
 ### 4. Marketing Attribution
 
 ```python
-from pycausalsim import MarketingAttribution
+from causalsim import MarketingAttribution
 
 attr = MarketingAttribution(
     data,
@@ -134,7 +136,7 @@ nothing about diminishing returns.
 ### 5. A/B Test Analysis
 
 ```python
-from pycausalsim import ExperimentAnalysis
+from causalsim import ExperimentAnalysis
 
 exp = ExperimentAnalysis(data, treatment='new_feature', outcome='engagement')
 effect = exp.estimate_effect(method='dr')  # Doubly robust estimator
@@ -146,7 +148,7 @@ het = exp.analyze_heterogeneity(covariates=['user_tenure', 'activity_level'])
 ### 6. Uplift Modeling
 
 ```python
-from pycausalsim.uplift import UpliftModeler
+from causalsim.uplift import UpliftModeler
 
 uplift = UpliftModeler(data, treatment='campaign', outcome='conversion')
 uplift.fit()
@@ -170,10 +172,10 @@ sensitivity.refutation_results   # random common cause, placebo treatment, data 
 
 ### 8. Futures and Scenario Simulation
 
-Causal discovery is retrodictive. It learns a graph from existing data and estimates interventions within that data's support. Forecasting inverts both halves, and `pycausalsim.futures` supplies what the inversion needs.
+Causal discovery is retrodictive. It learns a graph from existing data and estimates interventions within that data's support. Forecasting inverts both halves, and `causalsim.futures` supplies what the inversion needs.
 
 ```python
-from pycausalsim.futures import TemporalSCM, Scenario, SI, compare, rank_drivers
+from causalsim.futures import TemporalSCM, Scenario, SI, compare, rank_drivers
 
 scm = TemporalSCM(horizon=range(2026, 2042), draws=4000, seed=7)
 
@@ -218,7 +220,7 @@ rank_drivers(scm, Scenario("Drift"), target="wellbeing")
 
 One habit matters more than any feature: take every quantity for one analysis from **one run**. Each `scm.run()` draws fresh parameters, so mixing months from separate runs breaks the correlation inside a draw and makes ranges too narrow. `compare` and `RunResult.window` keep you on the right side of this.
 
-Full documentation: [`pycausalsim/futures/README.md`](pycausalsim/futures/README.md). Worked examples:
+Full documentation: [`causalsim/futures/README.md`](causalsim/futures/README.md). Worked examples:
 
 - [`examples/henry_hub_winter.py`](examples/henry_hub_winter.py): Henry Hub natural gas for winter 2026-27, monthly, anchored on the NYMEX futures curve, with storage surprises as the causal channel, whole-winter weather resampling, LNG and freeze-off scenarios, a hedge-to-budget decision and a leave-one-winter-out backtest on bundled EIA data.
 - [`examples/postlabor_futures.py`](examples/postlabor_futures.py): a fifteen-year post-labor transition model with four policy levers and a ten-year apprenticeship lag.
@@ -226,8 +228,8 @@ Full documentation: [`pycausalsim/futures/README.md`](pycausalsim/futures/README
 ### 9. Grading marketing mix models (0.5)
 
 ```python
-from pycausalsim.futures import marketing_worlds, worlds_from_graph, lift_test, leaderboard
-from pycausalsim.futures import papilon_estimator, ols_estimator
+from causalsim.futures import marketing_worlds, worlds_from_graph, lift_test, leaderboard
+from causalsim.futures import papilon_estimator, ols_estimator
 
 worlds = marketing_worlds(60, hard=True, seed=7)             # 60 brands, each with an answer key
 worlds = marketing_worlds(60, response="s_curve", competitor=True)   # harder: S-curves, competitor shocks
@@ -252,8 +254,8 @@ the answer from the results. Every reply comes with a grounding check that trace
 number in the answer to a tool result.
 
 ```python
-from pycausalsim.ai import ToolBox
-from pycausalsim.chat import Chat
+from causalsim.ai import ToolBox
+from causalsim.chat import Chat
 
 chat = Chat(ToolBox(simulator))                  # simulator has a discovered or set graph
 reply = chat.ask("What if we cut page load time by 1 second?")
@@ -273,12 +275,12 @@ the graph waits for approval: the reply's `pending` field names the change, and
 
 To let a language model drive the same tools, pass `llm="anthropic"` (Claude, with
 `ANTHROPIC_API_KEY`), `"openai:<model>"` or `"ollama:<model>"` for a local model. Requests
-use the standard library. `pycausalsim.ai.ToolBox` gives the tools as JSON schemas for any
-chat model API, and `python -m pycausalsim.mcp_server --data ... --target ...` serves them
+use the standard library. `causalsim.ai.ToolBox` gives the tools as JSON schemas for any
+chat model API, and `python -m causalsim.mcp_server --data ... --target ...` serves them
 over the Model Context Protocol (`pip install -e ".[mcp]"` from your clone). In a terminal:
 
 ```bash
-python -m pycausalsim.chat --data visitors.csv --target conversion_rate \
+python -m causalsim.chat --data visitors.csv --target conversion_rate \
     --treatments page_load_time,price --confounders traffic_source,device_type
 ```
 
@@ -287,10 +289,9 @@ code drives conversations with a marketing mix model.
 
 ## Installation
 
-Install from this repository. The package is named `causalsim`; it is still
-imported as `pycausalsim`. The `pycausalsim` package on PyPI is the original
-0.7.0 release without the fixes listed in [CHANGELOG.md](CHANGELOG.md), so do not
-install it.
+Install from this repository; CausalSim is not published on PyPI. (The
+`pycausalsim` package on PyPI is the original release without the fixes in
+[CHANGELOG.md](CHANGELOG.md).)
 
 ```bash
 git clone https://github.com/calvinnguyen8k/causalsim.git
@@ -300,16 +301,17 @@ pip install -e ".[dev]"       # with test tools
 pip install -e ".[all]"       # with plotting, DoWhy and EconML
 ```
 
-Both packages provide `import pycausalsim`, so remove the PyPI one first if it is
-installed: `pip uninstall -y pycausalsim`. Then check with
-`python -c "import pycausalsim, os; print(os.path.dirname(pycausalsim.__file__))"`,
-which should print a path inside your clone.
+Check the install with
+`python -c "import causalsim, os; print(causalsim.__version__, os.path.dirname(causalsim.__file__))"`,
+which should print a path inside your clone. Code written for the original library
+needs `import pycausalsim` changed to `import causalsim`; the API is otherwise the
+same, apart from the behaviour changes listed in the changelog.
 
 ## Quick Start
 
 ```python
 import pandas as pd
-from pycausalsim import CausalSimulator
+from causalsim import CausalSimulator
 
 # Load your data
 data = pd.read_csv('conversion_data.csv')
@@ -373,10 +375,10 @@ feature_importance = rf.feature_importances_
 # Fails with confounding, selection bias, reverse causation
 ```
 
-### The PyCausalSim Approach
+### The CausalSim Approach
 
 ```python
-from pycausalsim import CausalSimulator
+from causalsim import CausalSimulator
 
 sim = CausalSimulator(data, target='conversion')
 sim.discover_graph()  # Learn causal structure
@@ -392,8 +394,8 @@ drivers = sim.rank_drivers()  # TRUE causal importance
 ## Project Structure
 
 ```
-pycausalsim/
-├── pycausalsim/
+causalsim/
+├── causalsim/
 │   ├── __init__.py         # Package exports
 │   ├── simulator.py        # Main CausalSimulator class
 │   ├── attribution.py      # Marketing Attribution
@@ -464,7 +466,7 @@ pycausalsim/
 - matplotlib, networkx, seaborn (visualization)
 - dowhy, econml (integrations)
 
-`pycausalsim.futures` needs numpy only. The Henry Hub example also uses pandas. Python 3.10 or later.
+`causalsim.futures` needs numpy only. The Henry Hub example also uses pandas. Python 3.10 or later.
 
 ## Contributing
 
@@ -489,7 +491,8 @@ code, not the names: see [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Acknowledgments
 
-PyCausalSim builds on research from:
+CausalSim is derived from PyCausalSim by Brian Curry / Vector1 Research, and builds
+on research from:
 
 - Pearl, J. (2009). *Causality: Models, Reasoning and Inference*
 - Peters, J., Janzing, D., & Schölkopf, B. (2017). *Elements of Causal Inference*
@@ -504,8 +507,8 @@ And integrates with:
 ## Citation
 
 ```bibtex
-@software{pycausalsim2025,
-  title = {PyCausalSim: Causal Discovery Through Simulation},
+@software{causalsim2025,
+  title = {CausalSim: Causal Discovery Through Simulation},
   author = {Brian Curry},
   year = {2025},
 }

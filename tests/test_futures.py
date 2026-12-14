@@ -5,7 +5,7 @@ import tempfile
 import numpy as np
 import pytest
 
-from pycausalsim.futures import (
+from causalsim.futures import (
     TemporalSCM, Scenario, SI, rank_drivers, compare, backtest,
     rolling_backtest, ClaimSet, OutOfSupport)
 
@@ -246,14 +246,14 @@ def test_threshold_filters_claims():
 
 
 def test_brier_score_rewards_confident_and_correct():
-    from pycausalsim.futures import FalsifiableClaim
+    from causalsim.futures import FalsifiableClaim
     good = ClaimSet([FalsifiableClaim("a", "s", 2030, 0.95, "x")])
     bad = ClaimSet([FalsifiableClaim("a", "s", 2030, 0.05, "x")])
     assert good.score({"a": True})["brier"] < bad.score({"a": True})["brier"]
 
 
 def test_unresolved_claims_are_skipped():
-    from pycausalsim.futures import FalsifiableClaim
+    from causalsim.futures import FalsifiableClaim
     cs = ClaimSet([FalsifiableClaim("a", "s", 2030, 0.5, "x")])
     assert cs.score({})["n"] == 0
 

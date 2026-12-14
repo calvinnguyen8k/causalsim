@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from pycausalsim.futures import compare_plans, marketing_worlds, media_plan_scm
-from pycausalsim.futures.marketing import CHANNELS
+from causalsim.futures import compare_plans, marketing_worlds, media_plan_scm
+from causalsim.futures.marketing import CHANNELS
 
 
 @pytest.fixture(scope="module")
@@ -94,7 +94,7 @@ def test_compare_plans_reports_uncertainty_and_flags_extrapolation():
 
 # ----------------------------------------------------------------- 0.5
 def test_default_worlds_are_unchanged_by_new_options():
-    from pycausalsim.futures import marketing_worlds
+    from causalsim.futures import marketing_worlds
     a = marketing_worlds(6, weeks=80, hard=True, seed=3)
     b = marketing_worlds(6, weeks=80, hard=True, seed=3, response="hill", competitor=False)
     assert np.array_equal(a.frame(2).to_numpy()[:, 1:].astype(float), b.frame(2).to_numpy()[:, 1:].astype(float))
@@ -105,7 +105,7 @@ def test_default_worlds_are_unchanged_by_new_options():
 
 
 def test_s_curve_and_competitor_worlds():
-    from pycausalsim.futures import marketing_worlds
+    from causalsim.futures import marketing_worlds
     w = marketing_worlds(8, weeks=104, seed=2, response="s_curve", competitor=True)
     t = w.truth(0)["channels"]
     assert all(1.4 <= t[c]["shape"] <= 2.4 for c in t)
@@ -119,7 +119,7 @@ def test_s_curve_and_competitor_worlds():
 
 
 def test_lift_test_measures_the_true_intervention():
-    from pycausalsim.futures import lift_test, marketing_worlds
+    from causalsim.futures import lift_test, marketing_worlds
     w = marketing_worlds(6, weeks=104, seed=4)
     r = lift_test(w, 1, "paid_search", weeks=8)
     assert r["spend_changed"] < 0 and r["true"] > 0 and r["se"] > 0
@@ -154,7 +154,7 @@ GRAPH = {
 
 
 def test_worlds_from_graph_follow_the_declared_structure():
-    from pycausalsim.futures import worlds_from_graph
+    from causalsim.futures import worlds_from_graph
     w = worlds_from_graph(GRAPH, 10, weeks=104, seed=1)
     df = w.frame(0)
     assert list(df.columns) == ["date", "search_spend", "video_spend", "launch", "revenue"]
@@ -178,7 +178,7 @@ def test_worlds_from_graph_follow_the_declared_structure():
 
 
 def test_grade_and_leaderboard_score_any_estimator():
-    from pycausalsim.futures import grade, leaderboard, marketing_worlds, ols_estimator
+    from causalsim.futures import grade, leaderboard, marketing_worlds, ols_estimator
     w = marketing_worlds(6, weeks=104, seed=5)
 
     def oracle(df, info):
@@ -195,7 +195,7 @@ def test_grade_and_leaderboard_score_any_estimator():
 
 
 def test_media_plan_scm_uses_curve_shape():
-    from pycausalsim.futures import compare_plans, media_plan_scm
+    from causalsim.futures import compare_plans, media_plan_scm
     base = {"media": ["a", "b"], "beta": np.array([[100.0, 100.0]]), "half_sat": np.array([[10.0, 10.0]]),
             "alpha": np.array([[0.3, 0.3]]), "peak": np.array([[np.nan, np.nan]]), "l_max": 8}
     cur = np.array([4.0, 4.0])                             # well below half-saturation
@@ -209,7 +209,7 @@ def test_media_plan_scm_uses_curve_shape():
 # ----------------------------------------------------------------- 1.0
 def test_simulate_loop_runs_each_policy():
     pytest.importorskip("papilon", minversion="1.0")
-    from pycausalsim.futures import compare_loops, marketing_worlds
+    from causalsim.futures import compare_loops, marketing_worlds
     w = marketing_worlds(2, weeks=104 + 2 * 13, seed=3)
     out = compare_loops(w, [0], policies=("static", "loop"), cycles=2, model_kwargs={"delayed": ["online_video"]})
     assert set(out.policy) == {"static", "loop"} and len(out) == 4
@@ -222,7 +222,7 @@ def test_simulate_loop_runs_each_policy():
 
 
 def test_media_plan_scm_accepts_kernels_and_logistic():
-    from pycausalsim.futures import compare_plans, media_plan_scm
+    from causalsim.futures import compare_plans, media_plan_scm
     kern = np.zeros((1, 2, 8)); kern[0, :, 2] = 1.0              # all carryover lands two weeks later
     curves = {"media": ["a", "b"], "beta": np.array([[100.0, 100.0]]), "half_sat": np.array([[10.0, 10.0]]),
               "alpha": np.array([[np.nan, np.nan]]), "peak": np.array([[np.nan, np.nan]]),

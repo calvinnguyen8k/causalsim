@@ -1,5 +1,5 @@
 """
-Test suite for PyCausalSim.
+Test suite for CausalSim.
 """
 
 import pytest
@@ -34,7 +34,7 @@ class TestCausalSimulator:
     
     def test_initialization(self, sample_data):
         """Test simulator initialization."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         sim = CausalSimulator(
             data=sample_data,
@@ -50,7 +50,7 @@ class TestCausalSimulator:
     
     def test_invalid_target(self, sample_data):
         """Test error on invalid target."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         with pytest.raises(ValueError, match="Target.*not found"):
             CausalSimulator(
@@ -60,7 +60,7 @@ class TestCausalSimulator:
     
     def test_discover_graph(self, sample_data):
         """Test graph discovery."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         sim = CausalSimulator(
             data=sample_data,
@@ -75,7 +75,7 @@ class TestCausalSimulator:
     
     def test_simulate_intervention(self, sample_data):
         """Test intervention simulation."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         sim = CausalSimulator(
             data=sample_data,
@@ -99,7 +99,7 @@ class TestCausalSimulator:
     
     def test_rank_drivers(self, sample_data):
         """Test driver ranking."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         sim = CausalSimulator(
             data=sample_data,
@@ -139,7 +139,7 @@ class TestStructuralCausalModel:
     
     def test_scm_initialization(self, simple_graph):
         """Test SCM initialization."""
-        from pycausalsim.models import StructuralCausalModel
+        from causalsim.models import StructuralCausalModel
         
         scm = StructuralCausalModel(graph=simple_graph)
         
@@ -148,7 +148,7 @@ class TestStructuralCausalModel:
     
     def test_scm_fit(self, simple_graph, sample_data):
         """Test SCM fitting."""
-        from pycausalsim.models import StructuralCausalModel
+        from causalsim.models import StructuralCausalModel
         
         scm = StructuralCausalModel(graph=simple_graph)
         scm.fit(sample_data)
@@ -158,7 +158,7 @@ class TestStructuralCausalModel:
     
     def test_scm_predict(self, simple_graph, sample_data):
         """Test SCM prediction."""
-        from pycausalsim.models import StructuralCausalModel
+        from causalsim.models import StructuralCausalModel
         
         scm = StructuralCausalModel(graph=simple_graph)
         scm.fit(sample_data)
@@ -169,7 +169,7 @@ class TestStructuralCausalModel:
     
     def test_scm_counterfactual(self, simple_graph, sample_data):
         """Test counterfactual generation."""
-        from pycausalsim.models import StructuralCausalModel
+        from causalsim.models import StructuralCausalModel
         
         scm = StructuralCausalModel(graph=simple_graph)
         scm.fit(sample_data)
@@ -184,7 +184,7 @@ class TestStructuralCausalModel:
     
     def test_scm_sample(self, simple_graph, sample_data):
         """Test SCM sampling."""
-        from pycausalsim.models import StructuralCausalModel
+        from causalsim.models import StructuralCausalModel
         
         scm = StructuralCausalModel(graph=simple_graph)
         scm.fit(sample_data)
@@ -214,7 +214,7 @@ class TestMarketingAttribution:
     
     def test_attribution_initialization(self, touchpoint_data):
         """Test attribution initialization."""
-        from pycausalsim import MarketingAttribution
+        from causalsim import MarketingAttribution
         
         attr = MarketingAttribution(
             data=touchpoint_data,
@@ -227,7 +227,7 @@ class TestMarketingAttribution:
     
     def test_shapley_attribution(self, touchpoint_data):
         """Test Shapley attribution."""
-        from pycausalsim import MarketingAttribution
+        from causalsim import MarketingAttribution
         
         attr = MarketingAttribution(
             data=touchpoint_data,
@@ -242,7 +242,7 @@ class TestMarketingAttribution:
     
     def test_logistic_attribution(self, touchpoint_data):
         """Test logistic regression attribution."""
-        from pycausalsim import MarketingAttribution
+        from causalsim import MarketingAttribution
         
         attr = MarketingAttribution(
             data=touchpoint_data,
@@ -278,7 +278,7 @@ class TestExperimentAnalysis:
     
     def test_experiment_initialization(self, experiment_data):
         """Test experiment analysis initialization."""
-        from pycausalsim import ExperimentAnalysis
+        from causalsim import ExperimentAnalysis
         
         exp = ExperimentAnalysis(
             data=experiment_data,
@@ -291,7 +291,7 @@ class TestExperimentAnalysis:
     
     def test_difference_in_means(self, experiment_data):
         """Test difference in means estimator."""
-        from pycausalsim import ExperimentAnalysis
+        from causalsim import ExperimentAnalysis
         
         exp = ExperimentAnalysis(
             data=experiment_data,
@@ -307,7 +307,7 @@ class TestExperimentAnalysis:
     
     def test_doubly_robust(self, experiment_data):
         """Test doubly robust estimator."""
-        from pycausalsim import ExperimentAnalysis
+        from causalsim import ExperimentAnalysis
         
         exp = ExperimentAnalysis(
             data=experiment_data,
@@ -346,7 +346,7 @@ class TestUpliftModeler:
     
     def test_uplift_initialization(self, uplift_data):
         """Test uplift modeler initialization."""
-        from pycausalsim.uplift import UpliftModeler
+        from causalsim.uplift import UpliftModeler
         
         uplift = UpliftModeler(
             data=uplift_data,
@@ -359,7 +359,7 @@ class TestUpliftModeler:
     
     def test_two_model_uplift(self, uplift_data):
         """Test two-model uplift approach."""
-        from pycausalsim.uplift import UpliftModeler
+        from causalsim.uplift import UpliftModeler
         
         uplift = UpliftModeler(
             data=uplift_data,
@@ -375,7 +375,7 @@ class TestUpliftModeler:
     
     def test_uplift_segments(self, uplift_data):
         """Test uplift segmentation."""
-        from pycausalsim.uplift import UpliftModeler
+        from causalsim.uplift import UpliftModeler
         
         uplift = UpliftModeler(
             data=uplift_data,
@@ -391,7 +391,7 @@ class TestUpliftModeler:
 
     def test_uplift_evaluate_runs_on_current_numpy(self, uplift_data):
         """AUUC and Qini use trapezoid integration, renamed in NumPy 2."""
-        from pycausalsim.uplift import UpliftModeler
+        from causalsim.uplift import UpliftModeler
 
         uplift = UpliftModeler(
             data=uplift_data,
@@ -422,7 +422,7 @@ class TestCausalDiscovery:
     
     def test_pc_algorithm(self, chain_data):
         """Test PC algorithm."""
-        from pycausalsim.discovery import CausalDiscovery
+        from causalsim.discovery import CausalDiscovery
         
         cd = CausalDiscovery(random_state=42)
         graph = cd.discover(chain_data, method='pc', target='Y')
@@ -432,7 +432,7 @@ class TestCausalDiscovery:
     
     def test_ges_algorithm(self, chain_data):
         """Test GES algorithm."""
-        from pycausalsim.discovery import CausalDiscovery
+        from causalsim.discovery import CausalDiscovery
         
         cd = CausalDiscovery(random_state=42)
         graph = cd.discover(chain_data, method='ges', target='Y')
@@ -441,7 +441,7 @@ class TestCausalDiscovery:
     
     def test_correlation_graph(self, chain_data):
         """Test correlation-based graph."""
-        from pycausalsim.discovery import CausalDiscovery
+        from causalsim.discovery import CausalDiscovery
         
         cd = CausalDiscovery(random_state=42)
         graph = cd.discover(chain_data, method='correlation', target='Y')
@@ -456,7 +456,7 @@ class TestUtils:
     
     def test_simulate_data(self):
         """Test data simulation."""
-        from pycausalsim.utils import simulate_data
+        from causalsim.utils import simulate_data
         
         data, true_graph = simulate_data(
             n_samples=500,
@@ -472,7 +472,7 @@ class TestUtils:
     
     def test_evaluate_graph(self):
         """Test graph evaluation."""
-        from pycausalsim.utils import evaluate_graph
+        from causalsim.utils import evaluate_graph
         
         true = {'Y': ['X', 'Z'], 'X': ['Z'], 'Z': []}
         discovered = {'Y': ['X', 'Z'], 'X': [], 'Z': []}  # Missing X <- Z
@@ -486,7 +486,7 @@ class TestUtils:
     
     def test_bootstrap_effect(self):
         """Test bootstrap effect estimation."""
-        from pycausalsim.utils import bootstrap_effect
+        from causalsim.utils import bootstrap_effect
         
         np.random.seed(42)
         n = 500
@@ -508,7 +508,7 @@ class TestValidation:
     @pytest.fixture
     def fitted_simulator(self):
         """Create fitted simulator for validation tests."""
-        from pycausalsim import CausalSimulator
+        from causalsim import CausalSimulator
         
         np.random.seed(42)
         n = 500
@@ -534,7 +534,7 @@ class TestValidation:
     
     def test_validator_initialization(self, fitted_simulator):
         """Test validator initialization."""
-        from pycausalsim.validation import CausalValidator
+        from causalsim.validation import CausalValidator
         
         validator = CausalValidator(fitted_simulator)
         
@@ -542,7 +542,7 @@ class TestValidation:
     
     def test_run_all_tests(self, fitted_simulator):
         """Test running all validation tests."""
-        from pycausalsim.validation import CausalValidator
+        from causalsim.validation import CausalValidator
         
         validator = CausalValidator(fitted_simulator, random_state=42)
         results = validator.run_all_tests(n_simulations=50)
@@ -557,7 +557,7 @@ class TestResults:
     
     def test_causal_effect(self):
         """Test CausalEffect class."""
-        from pycausalsim.results import CausalEffect
+        from causalsim.results import CausalEffect
         
         effect = CausalEffect(
             variable='treatment',
@@ -579,7 +579,7 @@ class TestResults:
     
     def test_simulation_result(self):
         """Test SimulationResult class."""
-        from pycausalsim.results import SimulationResult, CausalEffect
+        from causalsim.results import SimulationResult, CausalEffect
         
         effect = CausalEffect(
             variable='X',

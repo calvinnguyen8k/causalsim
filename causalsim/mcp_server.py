@@ -13,11 +13,11 @@
 #   limitations under the License.
 """Serve a causal simulator over the Model Context Protocol.
 
-    python -m pycausalsim.mcp_server --data visitors.csv --target conversion_rate \\
+    python -m causalsim.mcp_server --data visitors.csv --target conversion_rate \\
         --treatments page_load_time,price --confounders traffic_source,device_type
 
 The graph is discovered once at start-up; every tool then answers through
-:class:`pycausalsim.ai.ToolBox`, so an assistant connected to this server reads
+:class:`causalsim.ai.ToolBox`, so an assistant connected to this server reads
 the same numbers and the same caveats as the Python API. The data never leaves
 the machine the server runs on. ``set_graph`` is not served unless
 ``--allow-graph-changes`` is given, because MCP clients differ in whether they
@@ -32,7 +32,7 @@ from .ai import SYSTEM_PROMPT, ToolBox
 __all__ = ["build_server", "main"]
 
 
-def build_server(box: ToolBox, name: str = "pycausalsim", allow_graph_changes: bool = False):
+def build_server(box: ToolBox, name: str = "causalsim", allow_graph_changes: bool = False):
     """An MCP server exposing ``box``'s tools. Returns the server object; call ``.run()``."""
     try:
         from mcp.server.mcpserver import MCPServer as Server      # mcp >= 2

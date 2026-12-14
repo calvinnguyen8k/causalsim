@@ -1,6 +1,6 @@
-# Contributing to PyCausalSim
+# Contributing to CausalSim
 
-Thanks for your interest in contributing! PyCausalSim welcomes bug reports,
+Thanks for your interest in contributing! CausalSim welcomes bug reports,
 feature requests, documentation improvements, and code contributions.
 
 ## Reporting bugs
@@ -10,7 +10,7 @@ Open an issue with the maintainers and include:
 - What you did (a minimal code example is ideal)
 - What you expected to happen
 - What actually happened (full traceback if there was an error)
-- Your environment: OS, Python version, and PyCausalSim version
+- Your environment: OS, Python version, and CausalSim version
 
 ## Requesting features
 
@@ -24,15 +24,15 @@ helps more than describing an implementation.
 2. Set up a development environment:
 
    ```bash
-   git clone https://github.com/<your-username>/pycausalsim.git
-   cd pycausalsim
+   git clone https://github.com/<your-username>/causalsim.git
+   cd causalsim
    pip install -e ".[dev]"
    ```
 
 3. Make your changes. Please:
    - Follow the existing code style (the project uses `black` for
-     formatting and `flake8` for linting: run `black pycausalsim tests`
-     and `flake8 pycausalsim` before committing)
+     formatting and `flake8` for linting: run `black causalsim tests`
+     and `flake8 causalsim` before committing)
    - Add or update tests in `tests/` for any behavior you change
    - Add docstrings to any new public classes or functions
 
@@ -58,7 +58,7 @@ or exclusionary behavior of any kind is not tolerated.
 
 ## Licensing of contributions
 
-PyCausalSim is licensed under the Apache License 2.0 from version 0.5.0. By submitting
+CausalSim is licensed under the Apache License 2.0 from version 0.5.0. By submitting
 a contribution you license it on the same terms (Section 5 of the license) and
 certify, under the Developer Certificate of Origin, that you have the right to submit
 it: sign off your commits with `git commit -s`. Do not include code or text copied

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use PyCausalSim, please cite it as below."
+message: "CausalSim is a fork of PyCausalSim by Brian Curry. If you use it, please cite the original as below."
 title: "PyCausalSim: causal discovery and inference through simulation"
 type: software
 authors:

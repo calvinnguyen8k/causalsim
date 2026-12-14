@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-Visualization utilities for PyCausalSim.
+Visualization utilities for CausalSim.
 
 Provides consistent, publication-quality plots for:
 - Causal graphs

@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pycausalsim import CausalSimulator
+from causalsim import CausalSimulator
 
 N = 1500
 BOOT = 40

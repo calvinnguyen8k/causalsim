@@ -23,13 +23,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pycausalsim import CausalSimulator, ExperimentAnalysis
-from pycausalsim.discovery import CausalDiscovery, _PDAG
-from pycausalsim.models import StructuralCausalModel
-from pycausalsim.uplift import UpliftModeler
-from pycausalsim.validation import CausalValidator
-from pycausalsim.adapters import to_econml
-from pycausalsim.futures import TemporalSCM, SI
+from causalsim import CausalSimulator, ExperimentAnalysis
+from causalsim.discovery import CausalDiscovery, _PDAG
+from causalsim.models import StructuralCausalModel
+from causalsim.uplift import UpliftModeler
+from causalsim.validation import CausalValidator
+from causalsim.adapters import to_econml
+from causalsim.futures import TemporalSCM, SI
 
 
 @pytest.fixture(autouse=True)

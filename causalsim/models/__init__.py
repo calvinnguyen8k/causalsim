@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-Structural Causal Models (SCM) for PyCausalSim.
+Structural Causal Models (SCM) for CausalSim.
 
 Implements SCMs that can:
 - Fit causal mechanisms from data

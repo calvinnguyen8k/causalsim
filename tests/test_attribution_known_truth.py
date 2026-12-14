@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pycausalsim import MarketingAttribution
+from causalsim import MarketingAttribution
 
 CHANNELS = ["email", "search", "display", "social"]
 TRUE_EFFECT = {"email": 0.10, "search": 0.04, "display": 0.0, "social": -0.03}

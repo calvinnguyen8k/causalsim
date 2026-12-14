@@ -12,9 +12,9 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-pycausalsim.futures
+causalsim.futures
 
-PyCausalSim is retrodictive by design: it learns a graph from existing data and
+CausalSim is retrodictive by design: it learns a graph from existing data and
 estimates interventions within that data's support. Forecasting inverts both
 halves. The graph is specified rather than discovered, and every intervention
 of interest lies far outside observed support.

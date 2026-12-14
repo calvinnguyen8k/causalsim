@@ -12,10 +12,10 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-PyCausalSim - Complete Example
+CausalSim - Complete Example
 ==============================
 
-This script demonstrates all major features of PyCausalSim:
+This script demonstrates all major features of CausalSim:
 1. Causal Discovery - Learning causal structure from data
 2. Intervention Simulation - Estimating causal effects
 3. Marketing Attribution - Assigning credit to touchpoints
@@ -36,7 +36,7 @@ print("=" * 70)
 print("1. CAUSAL SIMULATOR - Discovering Causal Relationships")
 print("=" * 70)
 
-from pycausalsim import CausalSimulator
+from causalsim import CausalSimulator
 
 # Generate synthetic e-commerce data
 np.random.seed(42)
@@ -118,7 +118,7 @@ print("\n" + "=" * 70)
 print("2. MARKETING ATTRIBUTION - True Channel Value")
 print("=" * 70)
 
-from pycausalsim import MarketingAttribution
+from causalsim import MarketingAttribution
 
 # Generate marketing touchpoint data
 np.random.seed(42)
@@ -190,7 +190,7 @@ print("\n" + "=" * 70)
 print("3. A/B TEST ANALYSIS - Robust Experiment Analysis")
 print("=" * 70)
 
-from pycausalsim import ExperimentAnalysis
+from causalsim import ExperimentAnalysis
 
 # Generate A/B test data with heterogeneous effects
 np.random.seed(42)
@@ -251,7 +251,7 @@ print("\n" + "=" * 70)
 print("4. UPLIFT MODELING - Who Responds to Treatment?")
 print("=" * 70)
 
-from pycausalsim.uplift import UpliftModeler
+from causalsim.uplift import UpliftModeler
 
 # Generate data with heterogeneous treatment effects
 np.random.seed(42)
@@ -317,7 +317,7 @@ print("\n" + "=" * 70)
 print("5. STRUCTURAL CAUSAL MODEL - Explicit Causal Mechanisms")
 print("=" * 70)
 
-from pycausalsim.models import StructuralCausalModel
+from causalsim.models import StructuralCausalModel
 
 # Define a known causal graph
 # Price -> Demand -> Revenue
@@ -390,7 +390,7 @@ print("\n" + "=" * 70)
 print("PYCAUSALSIM DEMONSTRATION COMPLETE")
 print("=" * 70)
 print("""
-PyCausalSim provides:
+CausalSim provides:
 
 1. CausalSimulator    - Learn causal graphs, simulate interventions
 2. MarketingAttribution - True incremental channel value  
@@ -406,5 +406,5 @@ Key advantages over correlation-based approaches:
   ✓ Handles treatment heterogeneity
 
 For more information:
-  Docs:   https://pycausalsim.readthedocs.io
+  Docs:   https://causalsim.readthedocs.io
 """)

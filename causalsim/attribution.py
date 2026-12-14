@@ -614,7 +614,7 @@ class MarketingAttribution:
         This is a rule of thumb, not an optimum. Exposure flags carry no
         information about diminishing returns, so the data cannot say how a
         channel would respond to more spend; a response-curve model is needed
-        for that (see ``pycausalsim.futures``).
+        for that (see ``causalsim.futures``).
 
         Parameters
         ----------

@@ -15,7 +15,7 @@
 Henry Hub natural gas, winter 2026-27: the futures curve as the center,
 storage surprises as the cause.
 
-Companion to "How to Use PyCausalSim to Improve LNG and Natural Gas
+Companion to "How to Use CausalSim to Improve LNG and Natural Gas
 Forecasting". The model:
 
     weather, LNG feedgas, freeze-offs  ->  storage surprise (Bcf vs normal)
@@ -42,7 +42,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from pycausalsim.futures import (
+from causalsim.futures import (
     TemporalSCM, Scenario, compare, rolling_backtest)
 
 DATA = os.path.join(os.path.dirname(__file__), "data", "henry_hub")

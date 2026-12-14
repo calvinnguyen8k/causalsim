@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pycausalsim import CausalSimulator
-from pycausalsim.ai import ToolBox, brief
-from pycausalsim.chat import (TASKS, AnthropicLLM, Chat, OfflineAgent, OpenAILLM, Reply, check_grounding,
+from causalsim import CausalSimulator
+from causalsim.ai import ToolBox, brief
+from causalsim.chat import (TASKS, AnthropicLLM, Chat, OfflineAgent, OpenAILLM, Reply, check_grounding,
                               main, make_llm)
 
 
@@ -199,7 +199,7 @@ def test_set_graph_is_marked_as_changing_the_model(box):
     assert not any("observational" in c for c in box.call("brief")["caveats"])
 
 
-# ------------------------------------------------------- pycausalsim's offline agent
+# ------------------------------------------------------- causalsim's offline agent
 
 QUESTIONS = {
     "What causes conversion?": ["get_graph"],
@@ -255,7 +255,7 @@ def test_terminal_chat(tmp_path, capsys):
 
 def test_mcp_server_serves_the_tools(box):
     pytest.importorskip("mcp")
-    from pycausalsim.mcp_server import build_server
+    from causalsim.mcp_server import build_server
     names = {t.name for t in asyncio.run(build_server(box).list_tools())}
     assert {"brief", "simulate_intervention", "validate"} <= names and "set_graph" not in names
     names = {t.name for t in asyncio.run(build_server(box, allow_graph_changes=True).list_tools())}

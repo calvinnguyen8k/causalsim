@@ -83,10 +83,10 @@ all = [
 ]
 
 [project.urls]
-Documentation = "https://pycausalsim.readthedocs.io"
+Repository = "https://github.com/calvinnguyen8k/causalsim"
 
 [tool.setuptools.dynamic]
-version = {attr = "pycausalsim.__version__"}
+version = {attr = "causalsim.__version__"}
 
 [tool.setuptools.packages.find]
 exclude = ["tests*", "examples*", "docs*"]
@@ -131,7 +131,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-source = ["pycausalsim"]
+source = ["causalsim"]
 omit = ["tests/*", "examples/*"]
 
 [tool.coverage.report]

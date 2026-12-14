@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-Result classes for PyCausalSim outputs.
+Result classes for CausalSim outputs.
 """
 
 from dataclasses import dataclass, field

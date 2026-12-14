@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-The post-labor transition model, expressed in pycausalsim.futures.
+The post-labor transition model, expressed in causalsim.futures.
 
 Companion to "Simulating the Note from the Future". Reproduces the scenario
 table, the driver ranking and the verification notch, and additionally emits a
@@ -22,7 +22,7 @@ claim set and a backtest that the standalone version could not produce.
 """
 import numpy as np
 
-from pycausalsim.futures import (
+from causalsim.futures import (
     TemporalSCM, Scenario, SI, rank_drivers, compare, backtest)
 
 HORIZON = range(2026, 2042)

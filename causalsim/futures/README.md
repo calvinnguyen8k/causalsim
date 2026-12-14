@@ -1,6 +1,6 @@
-# pycausalsim.futures
+# causalsim.futures
 
-PyCausalSim is retrodictive by design. It learns a graph from existing data and
+CausalSim is retrodictive by design. It learns a graph from existing data and
 estimates interventions within that data's support. Forecasting inverts both
 halves: the graph is specified rather than discovered, and every intervention
 of interest lies far outside observed support.
@@ -22,7 +22,7 @@ machinery of the core library still applies. The discovery layer does not.
 
 ```python
 import numpy as np
-from pycausalsim.futures import TemporalSCM, Scenario, compare, rank_drivers
+from causalsim.futures import TemporalSCM, Scenario, compare, rank_drivers
 
 scm = TemporalSCM(horizon=range(2026, 2042), draws=4000, seed=7)
 
@@ -96,7 +96,7 @@ That paragraph belongs next to any forecast this library produces.
 ## Structural interventions
 
 ```python
-from pycausalsim.futures import SI
+from causalsim.futures import SI
 
 scm.structural_rule(
     when="automation > 0.55",
@@ -211,7 +211,7 @@ For forecasts made from many origins, build one model per origin using only
 what was known then, and pool them:
 
 ```python
-from pycausalsim.futures import rolling_backtest
+from causalsim.futures import rolling_backtest
 bt = rolling_backtest([(label, scm_for_origin, observations), ...])
 bt.summary(); bt.cases[label].summary()
 ```

@@ -29,12 +29,12 @@ import warnings
 
 def to_dowhy(simulator):
     """
-    Convert PyCausalSim simulator to DoWhy CausalModel.
+    Convert CausalSim simulator to DoWhy CausalModel.
     
     Parameters
     ----------
     simulator : CausalSimulator
-        PyCausalSim simulator instance
+        CausalSim simulator instance
         
     Returns
     -------
@@ -43,7 +43,7 @@ def to_dowhy(simulator):
         
     Examples
     --------
-    >>> from pycausalsim.adapters import to_dowhy
+    >>> from causalsim.adapters import to_dowhy
     >>> dowhy_model = to_dowhy(simulator)
     >>> effect = dowhy_model.identify_effect()
     """
@@ -72,7 +72,7 @@ def to_dowhy(simulator):
 
 def from_dowhy(dowhy_model, data: Optional[pd.DataFrame] = None):
     """
-    Create PyCausalSim simulator from DoWhy CausalModel.
+    Create CausalSim simulator from DoWhy CausalModel.
     
     Parameters
     ----------
@@ -84,7 +84,7 @@ def from_dowhy(dowhy_model, data: Optional[pd.DataFrame] = None):
     Returns
     -------
     CausalSimulator
-        PyCausalSim simulator
+        CausalSim simulator
     """
     from ..simulator import CausalSimulator
     
@@ -138,7 +138,7 @@ def to_econml(simulator):
     Parameters
     ----------
     simulator : CausalSimulator
-        PyCausalSim simulator
+        CausalSim simulator
         
     Returns
     -------
@@ -147,7 +147,7 @@ def to_econml(simulator):
         
     Examples
     --------
-    >>> from pycausalsim.adapters import to_econml
+    >>> from causalsim.adapters import to_econml
     >>> arrays = to_econml(simulator)
     >>> from econml.dml import LinearDML
     >>> est = LinearDML()
@@ -214,7 +214,7 @@ def to_causalml(simulator):
     Parameters
     ----------
     simulator : CausalSimulator
-        PyCausalSim simulator
+        CausalSim simulator
         
     Returns
     -------
@@ -336,7 +336,7 @@ class DoWhyAdapter:
     """
     Adapter class for DoWhy integration.
     
-    Provides bidirectional conversion between PyCausalSim and DoWhy.
+    Provides bidirectional conversion between CausalSim and DoWhy.
     """
     
     def __init__(self, simulator=None, dowhy_model=None):

@@ -25,10 +25,10 @@ jobs:
 
       - name: Check the release tag matches the package version
         run: |
-          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' pycausalsim/__init__.py)
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' causalsim/__init__.py)
           tag="${GITHUB_REF_NAME#v}"
           if [ "$version" != "$tag" ]; then
-            echo "::error::Release tag $GITHUB_REF_NAME does not match version $version in pycausalsim/__init__.py"
+            echo "::error::Release tag $GITHUB_REF_NAME does not match version $version in causalsim/__init__.py"
             exit 1
           fi
 
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/pycausalsim/
+      url: https://pypi.org/project/causalsim/
     permissions:
       id-token: write   # the short-lived identity PyPI checks; nothing else is granted
     steps:

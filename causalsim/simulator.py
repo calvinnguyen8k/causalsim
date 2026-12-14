@@ -30,7 +30,7 @@ class CausalSimulator:
     """
     Main class for causal discovery and intervention simulation.
     
-    PyCausalSim's CausalSimulator learns causal structure from data and
+    CausalSim's CausalSimulator learns causal structure from data and
     uses counterfactual simulation to estimate causal effects.
     
     Parameters
@@ -48,7 +48,7 @@ class CausalSimulator:
     mechanism : str
         How structural equations are fitted: 'auto' (default; linear unless
         gradient boosting is clearly better by cross-validation), 'linear' or
-        'gbm'. See :class:`~pycausalsim.models.StructuralCausalModel`.
+        'gbm'. See :class:`~causalsim.models.StructuralCausalModel`.
         
     Examples
     --------

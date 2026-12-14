@@ -78,7 +78,7 @@ class AgentBasedSimulator:
         
     Examples
     --------
-    >>> from pycausalsim.agents import AgentBasedSimulator
+    >>> from causalsim.agents import AgentBasedSimulator
     >>> sim = AgentBasedSimulator(n_agents=1000, network_type='small_world')
     >>> sim.initialize_agents(adoption_prob=0.1)
     >>> results = sim.simulate(steps=100)

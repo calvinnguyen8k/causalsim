@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pycausalsim.discovery import (
+from causalsim.discovery import (
     CausalDiscovery, _PDAG, _cpdag_from_dag, is_dag, undirected_edges,
 )
 

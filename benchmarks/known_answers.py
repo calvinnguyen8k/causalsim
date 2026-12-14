@@ -11,7 +11,7 @@
 #   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
-"""Grade PyCausalSim against problems whose answers are known.
+"""Grade CausalSim against problems whose answers are known.
 
 Every dataset here is simulated from a stated model, so the right answer is
 known before any method runs. The script grades causal discovery on graphs with
@@ -184,11 +184,16 @@ def attribution_data(n=40000, seed=0):
 
 
 def run():
-    import pycausalsim
-    from pycausalsim import MarketingAttribution
-    from pycausalsim.discovery import CausalDiscovery
+    try:                                   # this fork
+        import causalsim
+        from causalsim import MarketingAttribution
+        from causalsim.discovery import CausalDiscovery
+    except ImportError:                    # an original PyCausalSim release, for comparison
+        import pycausalsim as causalsim
+        from pycausalsim import MarketingAttribution
+        from pycausalsim.discovery import CausalDiscovery
 
-    result = {"version": pycausalsim.__version__, "python": sys.version.split()[0], "discovery": {}, "attribution": {}}
+    result = {"version": causalsim.__version__, "python": sys.version.split()[0], "discovery": {}, "attribution": {}}
     warnings.simplefilter("ignore")
 
     def discover(df, method, **kw):
@@ -262,7 +267,7 @@ def run():
 def report(paths):
     runs = [json.load(open(p)) for p in paths]
     v = [r["version"] for r in runs]
-    lines = [f"# Known-answer benchmark: PyCausalSim {' vs '.join(v)}", ""]
+    lines = [f"# Known-answer benchmark: CausalSim {' vs '.join(v)}", ""]
 
     lines += ["## Named graphs (Gaussian, n = 3,000): learned graph", "",
               "| Graph | Method | " + " | ".join(v) + " |", "|---|---|" + "---|" * len(v)]
@@ -337,7 +342,7 @@ if __name__ == "__main__":
     if args.cmd == "run":
         res = run()
         json.dump(res, open(args.out, "w"), indent=1)
-        print(f"wrote {args.out} for pycausalsim {res['version']}")
+        print(f"wrote {args.out} for causalsim {res['version']}")
     else:
         text = report(args.results)
         if args.out:

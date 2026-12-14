@@ -38,7 +38,7 @@ with :meth:`Chat.approve` or :meth:`Chat.decline`.
 From a terminal, ``python -m <package>.chat --help`` starts a conversation with
 a model built from a CSV file.
 
-This module is shared, line for line, by Papilon and PyCausalSim.
+This module is shared, line for line, by Papilon and CausalSim.
 """
 
 from __future__ import annotations

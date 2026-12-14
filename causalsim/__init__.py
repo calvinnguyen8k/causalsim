@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-PyCausalSim: Causal Discovery and Inference Through Simulation
+CausalSim: Causal Discovery and Inference Through Simulation
 
 A Python framework for discovering and validating causal relationships
 using counterfactual simulation, designed for digital metrics optimization.

@@ -11,11 +11,11 @@
 #   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
-"""PyCausalSim's offline agent: question to plan of tool calls, results to answer.
+"""CausalSim's offline agent: question to plan of tool calls, results to answer.
 
 Deterministic and keyword-driven. Every number in an answer is formatted from a
 tool result or from the question, so the grounding check in
-:mod:`pycausalsim.chat` can trace it. Used by :class:`pycausalsim.chat.OfflineAgent`.
+:mod:`causalsim.chat` can trace it. Used by :class:`causalsim.chat.OfflineAgent`.
 """
 
 from __future__ import annotations
@@ -345,7 +345,7 @@ def make_plan(question: str, box) -> Plan:
 
 
 def cli_toolbox(argv):
-    """Build a :class:`pycausalsim.ai.ToolBox` from command line options (``python -m pycausalsim.chat``)."""
+    """Build a :class:`causalsim.ai.ToolBox` from command line options (``python -m causalsim.chat``)."""
     import argparse
 
     import pandas as pd
@@ -353,8 +353,8 @@ def cli_toolbox(argv):
     from .ai import ToolBox
     from .simulator import CausalSimulator
 
-    ap = argparse.ArgumentParser(prog="python -m pycausalsim.chat",
-                                 description="Chat with a PyCausalSim causal model built from a CSV file.")
+    ap = argparse.ArgumentParser(prog="python -m causalsim.chat",
+                                 description="Chat with a CausalSim causal model built from a CSV file.")
     ap.add_argument("--data", required=True, help="CSV with one row per unit")
     ap.add_argument("--target", required=True)
     ap.add_argument("--treatments", default="", help="comma-separated variables you can act on")

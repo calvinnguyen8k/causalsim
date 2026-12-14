@@ -28,7 +28,7 @@ needs to talk about a causal model without inventing numbers:
 ``SYSTEM_PROMPT``
     instructions that keep an assistant to the tool results.
 
-:mod:`pycausalsim.chat` runs a conversation over these tools, with a built-in
+:mod:`causalsim.chat` runs a conversation over these tools, with a built-in
 offline agent or a language model of your choice.
 """
 
@@ -43,7 +43,7 @@ import pandas as pd
 __all__ = ["brief", "ToolBox", "SYSTEM_PROMPT"]
 
 SYSTEM_PROMPT = (
-    "You are helping someone read a PyCausalSim causal model. Every number you state must come from a "
+    "You are helping someone read a CausalSim causal model. Every number you state must come from a "
     "tool result in this conversation; if you have not called the tool, call it or say you do not have the "
     "figure. Give effects with their 95% interval and say plainly when the interval includes zero. When "
     "someone asks whether something works or causes the outcome, compare the causal estimate with the "
@@ -157,7 +157,7 @@ _TOOLS = [
 
 
 class ToolBox:
-    """A :class:`pycausalsim.CausalSimulator` as callable tools.
+    """A :class:`causalsim.CausalSimulator` as callable tools.
 
     >>> sim = CausalSimulator(df, target="conversion_rate", treatment_vars=["page_load_time"])
     >>> sim.discover_graph()
@@ -166,7 +166,7 @@ class ToolBox:
     >>> box.call("simulate_intervention", {"variable": "page_load_time", "value": 2.0})
 
     ``set_graph`` is the one tool that changes the model; it is listed in
-    ``mutating`` so :class:`pycausalsim.chat.Chat` asks before running it.
+    ``mutating`` so :class:`causalsim.chat.Chat` asks before running it.
     """
 
     system_prompt = SYSTEM_PROMPT

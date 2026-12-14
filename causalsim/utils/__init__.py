@@ -12,7 +12,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 """
-Utility functions for PyCausalSim.
+Utility functions for CausalSim.
 """
 
 from typing import Dict, List, Optional, Tuple, Any, Union
