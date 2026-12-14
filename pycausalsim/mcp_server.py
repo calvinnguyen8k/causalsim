@@ -22,7 +22,7 @@ the same numbers and the same caveats as the Python API. The data never leaves
 the machine the server runs on. ``set_graph`` is not served unless
 ``--allow-graph-changes`` is given, because MCP clients differ in whether they
 ask the user before running a tool. Needs the optional ``mcp`` package
-(``pip install "pycausalsim[mcp]"``).
+(``pip install -e ".[mcp]"`` from a clone of the repository).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def build_server(box: ToolBox, name: str = "pycausalsim", allow_graph_changes: b
         try:
             from mcp.server.fastmcp import FastMCP as Server      # mcp 1.x
         except ImportError as e:  # pragma: no cover
-            raise ImportError('the MCP server needs the "mcp" package: pip install "pycausalsim[mcp]"') from e
+            raise ImportError('the MCP server needs the "mcp" package: pip install -e ".[mcp]" from your clone of the repository') from e
     server = Server(name, instructions=SYSTEM_PROMPT)
     desc = {t["name"]: t["description"] for t in box.specs("mcp")}
 

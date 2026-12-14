@@ -275,7 +275,7 @@ To let a language model drive the same tools, pass `llm="anthropic"` (Claude, wi
 `ANTHROPIC_API_KEY`), `"openai:<model>"` or `"ollama:<model>"` for a local model. Requests
 use the standard library. `pycausalsim.ai.ToolBox` gives the tools as JSON schemas for any
 chat model API, and `python -m pycausalsim.mcp_server --data ... --target ...` serves them
-over the Model Context Protocol (`pip install "pycausalsim[mcp]"`). In a terminal:
+over the Model Context Protocol (`pip install -e ".[mcp]"` from your clone). In a terminal:
 
 ```bash
 python -m pycausalsim.chat --data visitors.csv --target conversion_rate \
@@ -287,16 +287,21 @@ code drives conversations with a marketing mix model.
 
 ## Installation
 
-```bash
-pip install pycausalsim
-```
-
-Or install from a local copy of this folder:
+Install from this repository. The `pycausalsim` package on PyPI is the
+original 0.7.0 release without the fixes listed in [CHANGELOG.md](CHANGELOG.md),
+so do not install it with `pip install pycausalsim`.
 
 ```bash
-cd pycausalsim-main
-pip install -e ".[dev]"
+git clone https://github.com/calvinnguyen8k/causalsim.git
+cd causalsim
+pip install -e .              # core
+pip install -e ".[dev]"       # with test tools
+pip install -e ".[all]"       # with plotting, DoWhy and EconML
 ```
+
+If the PyPI version is already installed, this replaces it. Check with
+`python -c "import pycausalsim, os; print(os.path.dirname(pycausalsim.__file__))"`,
+which should print a path inside your clone.
 
 ## Quick Start
 
@@ -464,7 +469,8 @@ pycausalsim/
 We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ```bash
-cd pycausalsim-main
+git clone https://github.com/calvinnguyen8k/causalsim.git
+cd causalsim
 pip install -e ".[dev]"
 pytest tests/
 ```
