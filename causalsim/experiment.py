@@ -25,6 +25,8 @@ from scipy import stats
 from dataclasses import dataclass
 import warnings
 
+from ._overlap import check_overlap
+
 
 @dataclass
 class ExperimentEffect:
@@ -37,6 +39,7 @@ class ExperimentEffect:
     method: str
     n_treated: int
     n_control: int
+    diagnostics: Optional[Dict[str, Any]] = None   # overlap diagnostics for propensity methods
     
     def summary(self) -> str:
         lines = [
@@ -292,6 +295,7 @@ class ExperimentAnalysis:
         ps_model = LogisticRegression(random_state=self.random_state)
         ps_model.fit(X, T)
         propensity = ps_model.predict_proba(X)[:, 1]
+        overlap = check_overlap(propensity, T, "IPW")
         
         # Clip propensity scores for stability
         propensity = np.clip(propensity, 0.01, 0.99)
@@ -337,7 +341,8 @@ class ExperimentAnalysis:
             std_error=se,
             method='ipw',
             n_treated=len(self._treated),
-            n_control=len(self._control)
+            n_control=len(self._control),
+            diagnostics=overlap
         )
     
     def _doubly_robust(self, **kwargs) -> ExperimentEffect:
@@ -359,7 +364,9 @@ class ExperimentAnalysis:
         # Estimate propensity scores
         ps_model = LogisticRegression(random_state=self.random_state)
         ps_model.fit(X, T)
-        propensity = np.clip(ps_model.predict_proba(X)[:, 1], 0.01, 0.99)
+        raw_ps = ps_model.predict_proba(X)[:, 1]
+        overlap = check_overlap(raw_ps, T, "Doubly robust (AIPW)")
+        propensity = np.clip(raw_ps, 0.01, 0.99)
         
         # Estimate outcome models
         # mu1(x) = E[Y | X, T=1]
@@ -403,7 +410,8 @@ class ExperimentAnalysis:
             std_error=se,
             method='doubly_robust',
             n_treated=int(treated_idx.sum()),
-            n_control=int(control_idx.sum())
+            n_control=int(control_idx.sum()),
+            diagnostics=overlap
         )
     
     def _matching_estimator(self, n_neighbors: int = 5, estimand: str = 'ate', **kwargs) -> ExperimentEffect:
@@ -442,6 +450,7 @@ class ExperimentAnalysis:
         ps_model = LogisticRegression(random_state=self.random_state)
         ps_model.fit(X, T)
         ps = ps_model.predict_proba(X)[:, 1].reshape(-1, 1)
+        overlap = check_overlap(ps, T, f"Matching ({estimand.upper()})", clipped=False)
 
         groups = {1: np.where(T == 1)[0], 0: np.where(T == 0)[0]}
         if min(len(groups[1]), len(groups[0])) < M + 1:
@@ -497,7 +506,8 @@ class ExperimentAnalysis:
             std_error=se,
             method=method_name,
             n_treated=len(groups[1]),
-            n_control=len(groups[0])
+            n_control=len(groups[0]),
+            diagnostics=overlap
         )
     
     def analyze_heterogeneity(

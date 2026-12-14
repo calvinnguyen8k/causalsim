@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: overlap warnings (December 2026)
+
+### Added
+- Overlap (positivity) diagnostics for every propensity-score method: IPW,
+  doubly robust and matching in `ExperimentAnalysis`, the transformed-outcome
+  and X-learner uplift models, and `utils.CausalEffectEstimator`. A warning is
+  raised when any unit's estimated propensity is outside [0.01, 0.99], where
+  it used to be clipped silently, or when the weights leave an effective sample
+  under 10% of either group. The numbers are on `ExperimentEffect.diagnostics`
+  and `.overlap_`. In a known-truth check with poor overlap, IPW returned 1.79
+  and matching 1.50 for a true effect of 1.0; both now warn.
+
 ## Unreleased: second audit pass (December 2026)
 
 Every public method was reviewed, and each one with a numerical answer was run

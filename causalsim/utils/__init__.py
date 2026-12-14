@@ -21,6 +21,8 @@ import pandas as pd
 from scipy import stats
 import warnings
 
+from .._overlap import check_overlap
+
 
 def simulate_data(
     n_samples: int = 1000,
@@ -557,6 +559,8 @@ class CausalEffectEstimator:
         self._estimate = None
         self._ci = None
         self._method = None
+        self._quiet = False          # no overlap warnings during bootstrap resamples
+        self.overlap_ = None
     
     def estimate(
         self,
@@ -612,6 +616,7 @@ class CausalEffectEstimator:
         Y = self.data[self.outcome].values
         
         ps = LogisticRegression().fit(X, T).predict_proba(X)[:, 1]
+        self.overlap_ = check_overlap(ps, T, "IPW", warn=not self._quiet)
         ps = np.clip(ps, 0.01, 0.99)
         
         # IPW estimator
@@ -637,6 +642,7 @@ class CausalEffectEstimator:
         
         # Propensity score
         ps = LogisticRegression().fit(X, T).predict_proba(X)[:, 1]
+        self.overlap_ = check_overlap(ps, T, "Doubly robust (AIPW)", warn=not self._quiet)
         ps = np.clip(ps, 0.01, 0.99)
         
         # Outcome models
@@ -672,6 +678,8 @@ class CausalEffectEstimator:
         original = self.data
         n = len(original)
         draws = []
+        overlap = self.overlap_
+        self._quiet = True
         try:
             for _ in range(n_bootstrap):
                 self.data = original.iloc[np.random.choice(n, size=n, replace=True)]
@@ -680,6 +688,8 @@ class CausalEffectEstimator:
         finally:
             self.data = original
             self._estimate = point
+            self._quiet = False
+            self.overlap_ = overlap
         alpha = (1 - ci_level) / 2
         lower, upper = np.percentile(draws, [alpha * 100, (1 - alpha) * 100])
         self._ci = (float(lower), float(upper))

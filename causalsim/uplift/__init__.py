@@ -28,6 +28,8 @@ from scipy import stats
 from dataclasses import dataclass
 import warnings
 
+from .._overlap import check_overlap
+
 
 @dataclass
 class UpliftSegment:
@@ -209,7 +211,9 @@ class UpliftModeler:
         from sklearn.linear_model import LogisticRegression
         ps_model = LogisticRegression(random_state=self.random_state)
         ps_model.fit(X, T)
-        propensity = np.clip(ps_model.predict_proba(X)[:, 1], 0.01, 0.99)
+        raw_ps = ps_model.predict_proba(X)[:, 1]
+        self.overlap_ = check_overlap(raw_ps, T, "Uplift (transformed outcome)")
+        propensity = np.clip(raw_ps, 0.01, 0.99)
         
         # Transform outcome
         # Z = Y * (T - e(X)) / (e(X) * (1 - e(X)))
@@ -262,7 +266,9 @@ class UpliftModeler:
         from sklearn.linear_model import LogisticRegression
         ps_model = LogisticRegression(random_state=self.random_state)
         ps_model.fit(X, T)
-        propensity = np.clip(ps_model.predict_proba(X)[:, 1], 0.01, 0.99)
+        raw_ps = ps_model.predict_proba(X)[:, 1]
+        self.overlap_ = check_overlap(raw_ps, T, "Uplift (X-learner)")
+        propensity = np.clip(raw_ps, 0.01, 0.99)
         
         tau_x_t = model_tau_t.predict(X)
         tau_x_c = model_tau_c.predict(X)

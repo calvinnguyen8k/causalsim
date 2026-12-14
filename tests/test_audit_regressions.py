@@ -432,3 +432,52 @@ def test_causal_forest_explains_why_it_needs_effect_modifiers():
     sim.set_graph({"x": ["z"], "y": ["x", "z"]})
     with pytest.raises(ValueError, match="no pre-treatment variables"):
         EconMLAdapter(sim).fit_causal_forest()
+
+
+# ===================== overlap (positivity) warnings =====================
+
+def _overlap_data(strength, seed=0, n=3000):
+    rng = np.random.default_rng(seed)
+    z = rng.normal(size=n)
+    t = (rng.uniform(size=n) < 1 / (1 + np.exp(-strength * z))).astype(int)
+    return pd.DataFrame({"z": z, "t": t, "y": z + t + rng.normal(size=n)})
+
+
+@pytest.mark.parametrize("method", ["ipw", "dr", "matching"])
+def test_poor_overlap_is_reported(method):
+    ex = ExperimentAnalysis(_overlap_data(6.0), "t", "y", covariates=["z"], random_state=0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = ex.estimate_effect(method)
+    assert any("poor overlap" in str(w.message) for w in caught)
+    assert r.diagnostics["share_outside"] > 0.3
+
+
+@pytest.mark.parametrize("method", ["ipw", "dr", "matching"])
+def test_good_overlap_is_quiet(method):
+    ex = ExperimentAnalysis(_overlap_data(1.0), "t", "y", covariates=["z"], random_state=0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = ex.estimate_effect(method)
+    assert not any("poor overlap" in str(w.message) for w in caught)
+    assert r.diagnostics["share_outside"] == 0
+
+
+def test_bootstrap_does_not_repeat_the_overlap_warning():
+    ce = CausalEffectEstimator(_overlap_data(6.0), "t", "y", ["z"])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        ce.estimate("dr")
+        np.random.seed(0)
+        ce.confidence_interval(n_bootstrap=20)
+    assert sum("poor overlap" in str(w.message) for w in caught) == 1
+    assert ce.overlap_["share_outside"] > 0.3
+
+
+def test_uplift_propensity_learners_report_overlap():
+    d = _overlap_data(6.0).rename(columns={"z": "x"})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        um = UpliftModeler(d, "t", "y", random_state=0).fit("transformed")
+    assert any("poor overlap" in str(w.message) for w in caught)
+    assert um.overlap_["share_outside"] > 0.3
