@@ -287,9 +287,10 @@ code drives conversations with a marketing mix model.
 
 ## Installation
 
-Install from this repository. The `pycausalsim` package on PyPI is the
-original 0.7.0 release without the fixes listed in [CHANGELOG.md](CHANGELOG.md),
-so do not install it with `pip install pycausalsim`.
+Install from this repository. The package is named `causalsim`; it is still
+imported as `pycausalsim`. The `pycausalsim` package on PyPI is the original
+0.7.0 release without the fixes listed in [CHANGELOG.md](CHANGELOG.md), so do not
+install it.
 
 ```bash
 git clone https://github.com/calvinnguyen8k/causalsim.git
@@ -299,7 +300,8 @@ pip install -e ".[dev]"       # with test tools
 pip install -e ".[all]"       # with plotting, DoWhy and EconML
 ```
 
-If the PyPI version is already installed, this replaces it. Check with
+Both packages provide `import pycausalsim`, so remove the PyPI one first if it is
+installed: `pip uninstall -y pycausalsim`. Then check with
 `python -c "import pycausalsim, os; print(os.path.dirname(pycausalsim.__file__))"`,
 which should print a path inside your clone.
 
